@@ -23,11 +23,23 @@ export default function HomeDashboard() {
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Bonjour, Jane 👋</Text>
+            <Text style={styles.greeting}>Bonjour, wiam 👋</Text>
+            <View style={styles.xpContainer}>
+              <Text style={styles.xpText}>Niveau 12 • 2500 XP</Text>
+              <View style={styles.xpBarBg}>
+                <View style={[styles.xpBarFill, { width: '75%' }]} />
+              </View>
+            </View>
             <Text style={styles.subtitle}>Prêt pour votre séance d'aujourd'hui ?</Text>
           </View>
-          <View style={styles.avatar}>
-            <MaterialCommunityIcons name="account" size={28} color={Colors.dark.primary} />
+          <View style={styles.headerRight}>
+            <View style={styles.streakBadge}>
+              <MaterialCommunityIcons name="fire" size={20} color="#FF6B6B" />
+              <Text style={styles.streakText}>5</Text>
+            </View>
+            <View style={styles.avatar}>
+              <MaterialCommunityIcons name="account" size={28} color={Colors.dark.primary} />
+            </View>
           </View>
         </View>
 
@@ -121,10 +133,52 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: Colors.dark.text,
   },
+  xpContainer: {
+    marginTop: 6,
+    marginBottom: 4,
+  },
+  xpText: {
+    fontSize: 12,
+    color: Colors.dark.primary,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  xpBarBg: {
+    height: 4,
+    backgroundColor: 'rgba(0, 255, 136, 0.2)',
+    borderRadius: 2,
+    width: 150,
+  },
+  xpBarFill: {
+    height: '100%',
+    backgroundColor: Colors.dark.primary,
+    borderRadius: 2,
+  },
   subtitle: {
     fontSize: 14,
     color: Colors.dark.textSecondary,
-    marginTop: 4,
+    marginTop: 8,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  streakBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 107, 107, 0.15)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 107, 107, 0.3)',
+    gap: 4,
+  },
+  streakText: {
+    color: '#FF6B6B',
+    fontWeight: '900',
+    fontSize: 16,
   },
   avatar: {
     width: 48,

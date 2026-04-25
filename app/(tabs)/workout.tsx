@@ -3,6 +3,8 @@ import { StyleSheet, View, Text, ScrollView, TouchableOpacity } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
+import { useRouter } from 'expo-router';
+import AnimatedButton from '@/components/AnimatedButton';
 
 const EXERCISES = [
   { id: '1', title: 'Squat', subtitle: '3 séries x 12 reps', icon: 'human' as const },
@@ -13,6 +15,8 @@ const EXERCISES = [
 ];
 
 export default function WorkoutScreen() {
+  const router = useRouter();
+
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
@@ -45,7 +49,10 @@ export default function WorkoutScreen() {
                 <Text style={styles.exerciseTitle}>{exercise.title}</Text>
                 <Text style={styles.exerciseSubtitle}>{exercise.subtitle}</Text>
               </View>
-              <TouchableOpacity style={styles.playButton}>
+              <TouchableOpacity 
+                style={styles.playButton} 
+                onPress={() => router.push('/workout-player')}
+              >
                 <MaterialCommunityIcons name="play-circle" size={36} color={Colors.dark.primary} />
               </TouchableOpacity>
             </TouchableOpacity>
@@ -76,9 +83,14 @@ export default function WorkoutScreen() {
         </View>
 
         {/* Start button */}
-        <TouchableOpacity style={styles.startButton} activeOpacity={0.8}>
-          <Text style={styles.startButtonText}>Commencer l'entraînement</Text>
-        </TouchableOpacity>
+        <View style={{ paddingHorizontal: 20 }}>
+          <AnimatedButton
+            title="Commencer l'entraînement"
+            icon="play"
+            onPress={() => router.push('/workout-player')}
+            variant="primary"
+          />
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
