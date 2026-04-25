@@ -14,15 +14,23 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
 
 const MESSAGES = [
-  { id: '1', sender: 'coach', text: 'Salut ! Comment s\'est passée ta séance aujourd\'hui ?', time: '10:30' },
-  { id: '2', sender: 'user', text: 'Super ! J\'ai pu augmenter mes charges sur le squat.', time: '10:32' },
-  { id: '3', sender: 'coach', text: 'Excellent ! Continue comme ça 💪 N\'oublie pas de bien t\'étirer après la séance.', time: '10:33' },
-  { id: '4', sender: 'user', text: 'D\'accord, merci coach !', time: '10:35' },
-  { id: '5', sender: 'coach', text: 'Je t\'ai préparé un nouveau programme pour la semaine prochaine. Tu veux le voir ?', time: '10:40' },
+  { id: '1', sender: 'coach', text: 'Bonjour ! Je suis ton Coach IA. Prêt pour ta séance aujourd\'hui ?', time: '10:30' },
+  { id: '2', sender: 'user', text: 'Oui, mais j\'ai un peu mal aux épaules.', time: '10:32' },
+  { id: '3', sender: 'coach', text: 'Noté. Je vais adapter ton programme pour éviter de trop solliciter tes épaules. On va faire une séance ciblée sur le bas du corps.', time: '10:33' },
 ];
 
 export default function ChatScreen() {
   const [messageText, setMessageText] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
+
+  const handleSend = () => {
+    if (!messageText.trim()) return;
+    setMessageText('');
+    setIsTyping(true);
+    setTimeout(() => {
+      setIsTyping(false);
+    }, 2000);
+  };
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -37,7 +45,7 @@ export default function ChatScreen() {
             <MaterialCommunityIcons name="account" size={26} color={Colors.dark.primary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.coachName}>Coach Thomas</Text>
+            <Text style={styles.coachName}>Coach IA</Text>
             <View style={styles.statusRow}>
               <View style={styles.statusDot} />
               <Text style={styles.statusText}>En ligne</Text>
@@ -67,6 +75,11 @@ export default function ChatScreen() {
               <Text style={[styles.messageTime, msg.sender === 'user' && styles.userTime]}>{msg.time}</Text>
             </View>
           ))}
+          {isTyping && (
+            <View style={[styles.messageBubble, styles.coachBubble, styles.typingBubble]}>
+              <MaterialCommunityIcons name="dots-horizontal" size={24} color={Colors.dark.primary} />
+            </View>
+          )}
         </ScrollView>
 
         {/* Input Area */}
@@ -81,7 +94,7 @@ export default function ChatScreen() {
             value={messageText}
             onChangeText={setMessageText}
           />
-          <TouchableOpacity style={styles.sendBtn}>
+          <TouchableOpacity style={styles.sendBtn} onPress={handleSend}>
             <MaterialCommunityIcons name="send" size={22} color="#0D1317" />
           </TouchableOpacity>
         </View>
@@ -146,10 +159,17 @@ const styles = StyleSheet.create({
   },
   coachBubble: {
     alignSelf: 'flex-start',
-    backgroundColor: Colors.dark.glassBg,
+    backgroundColor: 'rgba(0, 255, 136, 0.05)',
     borderWidth: 1,
-    borderColor: Colors.dark.glassBorder,
+    borderColor: 'rgba(0, 255, 136, 0.2)',
     borderBottomLeftRadius: 4,
+  },
+  typingBubble: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    width: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   userBubble: {
     alignSelf: 'flex-end',

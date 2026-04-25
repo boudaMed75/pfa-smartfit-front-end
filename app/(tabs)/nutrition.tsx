@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View, Text, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { Colors } from '@/constants/theme';
 
 const { width } = Dimensions.get('window');
@@ -39,6 +40,7 @@ const MACROS = [
 
 export default function NutritionScreen() {
   const [selectedDay, setSelectedDay] = useState('Lundi');
+  const router = useRouter();
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -106,6 +108,17 @@ export default function NutritionScreen() {
             <Text style={styles.totalValue}>1 650 kcal</Text>
           </View>
         </View>
+
+        {/* Nutrition Advice Link */}
+        <TouchableOpacity 
+          style={styles.adviceButton} 
+          activeOpacity={0.8}
+          onPress={() => router.push('/nutrition-advice')}
+        >
+          <MaterialCommunityIcons name="lightbulb-on" size={24} color="#00ff88" />
+          <Text style={styles.adviceButtonText}>Conseils Nutritionnels du Coach</Text>
+          <MaterialCommunityIcons name="chevron-right" size={24} color={Colors.dark.textSecondary} />
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );
@@ -247,5 +260,23 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: Colors.dark.primary,
     marginTop: 2,
+  },
+  adviceButton: {
+    marginHorizontal: 20,
+    marginTop: 20,
+    backgroundColor: '#00ff8815',
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#00ff8840',
+  },
+  adviceButtonText: {
+    flex: 1,
+    marginLeft: 12,
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#00ff88',
   },
 });
