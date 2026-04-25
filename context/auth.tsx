@@ -38,24 +38,31 @@ function useProtectedRoute(user: User, isLoading: boolean) {
 
     const inAuthGroup = segments[0] === 'login' || segments[0] === 'signup' || segments[0] === 'onboarding' || segments[0] === 'role-selection';
 
-    if (
-      // Si l'utilisateur n'est pas connecté et n'est pas déjà sur une page d'auth
-      !user &&
-      !inAuthGroup
-    ) {
-      // Redirige vers la page d'accueil (login/onboarding)
-      router.replace('/login');
-    } else if (user && inAuthGroup) {
-      if (user.role) {
-        // Utilisateur complet -> Go Home
-        router.replace('/(tabs)');
-      } else if (segments[0] === 'login' || segments[0] === 'signup') {
-        // Utilisateur connecté mais sans rôle, redirigé depuis login/signup
-        router.replace('/onboarding');
+    const navigate = () => {
+      if (
+        // Si l'utilisateur n'est pas connecté et n'est pas déjà sur une page d'auth
+        !user &&
+        !inAuthGroup
+      ) {
+        // Redirige vers la page d'accueil (login/onboarding)
+        router.replace('/login');
+      } else if (user && inAuthGroup) {
+        if (user.role) {
+          // Utilisateur complet -> Go Home
+          router.replace('/(tabs)');
+        } else if (segments[0] === 'login' || segments[0] === 'signup') {
+          // Utilisateur connecté mais sans rôle, redirigé depuis login/signup
+          router.replace('/onboarding');
+        }
+        // Sinon, on le laisse sur /onboarding ou /role-selection
       }
-      // Sinon, on le laisse sur /onboarding ou /role-selection
-    }
-  }, [user, segments, isLoading]);
+    };
+
+    // Use a short timeout to ensure the navigation container is fully ready
+    // to avoid "assertIsReady" Expo Router errors on initial load.
+    const timeoutId = setTimeout(navigate, 0);
+    return () => clearTimeout(timeoutId);
+  }, [user, segments, isLoading, rootNavigationState?.key]);
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

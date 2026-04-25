@@ -9,28 +9,59 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Alert,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/context/auth';
+import { authService } from '@/api-service/auth/authService';
+import { TypeUtilisateur } from '@/models/auth';
 
 export default function SignupScreen() {
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [type, setType] = useState<TypeUtilisateur>(TypeUtilisateur.SPORTIF);
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  
   const router = useRouter();
   const { signIn } = useAuth();
 
-  const handleSignup = () => {
-    if (name && email && password) {
-      // Mock signup success. No role assigned yet.
-      signIn({
-        id: '1',
-        name,
+  const handleSignup = async () => {
+    if (!firstName || !lastName || !email || !password) {
+      Alert.alert('Erreur', 'Veuillez remplir tous les champs');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await authService.register({
         email,
-        role: null,
+        password,
+        prenom: firstName,
+        nom: lastName,
+        type: type,
       });
+
+      Alert.alert('Succès', 'Votre compte a été créé avec succès !', [
+        {
+          text: 'Se connecter',
+          onPress: () => {
+            signIn({
+              id: response.userId,
+              name: response.nom,
+              email: response.email,
+              role: response.type,
+            });
+          }
+        }
+      ]);
+    } catch (error: any) {
+      Alert.alert('Erreur', 'L\'inscription a échoué. Veuillez vérifier vos informations.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -50,15 +81,43 @@ export default function SignupScreen() {
 
           <Text style={styles.title}>Inscription</Text>
 
-          {/* Name */}
+          {/* Role Selection */}
+          <View style={styles.roleContainer}>
+            <TouchableOpacity 
+              style={[styles.roleBtn, type === TypeUtilisateur.SPORTIF && styles.roleBtnActive]}
+              onPress={() => setType(TypeUtilisateur.SPORTIF)}
+            >
+              <Text style={[styles.roleBtnText, type === TypeUtilisateur.SPORTIF && styles.roleBtnTextActive]}>Sportif</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.roleBtn, type === TypeUtilisateur.COACH && styles.roleBtnActive]}
+              onPress={() => setType(TypeUtilisateur.COACH)}
+            >
+              <Text style={[styles.roleBtnText, type === TypeUtilisateur.COACH && styles.roleBtnTextActive]}>Coach</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* First Name */}
           <View style={styles.inputWrap}>
             <MaterialCommunityIcons name="account-outline" size={20} color={Colors.dark.textSecondary} />
             <TextInput
               style={styles.input}
-              placeholder="Nom complet"
+              placeholder="Prénom"
               placeholderTextColor={Colors.dark.textSecondary}
-              value={name}
-              onChangeText={setName}
+              value={firstName}
+              onChangeText={setFirstName}
+            />
+          </View>
+
+          {/* Last Name */}
+          <View style={styles.inputWrap}>
+            <MaterialCommunityIcons name="account-outline" size={20} color={Colors.dark.textSecondary} />
+            <TextInput
+              style={styles.input}
+              placeholder="Nom"
+              placeholderTextColor={Colors.dark.textSecondary}
+              value={lastName}
+              onChangeText={setLastName}
             />
           </View>
 
@@ -97,8 +156,14 @@ export default function SignupScreen() {
           </View>
 
           {/* Signup Button */}
-          <TouchableOpacity style={styles.signupButton} onPress={handleSignup}>
-            <Text style={styles.signupButtonText}>Inscription</Text>
+          <TouchableOpacity 
+            style={[styles.signupButton, isLoading && { opacity: 0.7 }]} 
+            onPress={handleSignup}
+            disabled={isLoading}
+          >
+            <Text style={styles.signupButtonText}>
+              {isLoading ? 'Inscription...' : 'Créer un compte'}
+            </Text>
           </TouchableOpacity>
 
           {/* Footer */}
@@ -151,7 +216,33 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: Colors.dark.text,
     textAlign: 'center',
-    marginBottom: 32,
+    marginBottom: 24,
+  },
+  roleContainer: {
+    flexDirection: 'row',
+    backgroundColor: Colors.dark.glassBg,
+    borderRadius: 14,
+    padding: 4,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: Colors.dark.glassBorder,
+  },
+  roleBtn: {
+    flex: 1,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 10,
+  },
+  roleBtnActive: {
+    backgroundColor: Colors.dark.primary,
+  },
+  roleBtnText: {
+    color: Colors.dark.textSecondary,
+    fontWeight: 'bold',
+  },
+  roleBtnTextActive: {
+    color: '#000',
   },
   inputWrap: {
     flexDirection: 'row',

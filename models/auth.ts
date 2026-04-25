@@ -1,0 +1,66 @@
+// TypeUtilisateur enum
+export enum TypeUtilisateur {
+  SPORTIF = 'SPORTIF',
+  COACH = 'COACH',
+  ADMINISTRATEUR = 'ADMINISTRATEUR'
+}
+
+// RegisterRequestDTO
+export interface RegisterRequestDTO {
+  email: string;
+  password: string;
+  nom: string;
+  prenom: string;
+  type: TypeUtilisateur;
+  inscriptionVia?: string;
+  
+  // Sportif specific fields
+  poids?: number;
+  taille?: number;
+  age?: number;
+  sexe?: string;
+  objectif?: string;
+  niveau?: string;
+  blessures?: string;
+}
+
+// LoginRequestDTO
+export interface LoginRequestDTO {
+  email: string;
+  password: string;
+}
+
+// AuthenticationResponseDTO
+export interface AuthenticationResponseDTO {
+  accessToken: string;
+  refreshToken: string;
+  userId: string;
+  email: string;
+  nom: string;
+  type: string;
+}
+
+// ChangePasswordRequestDTO
+export interface ChangePasswordRequestDTO {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
+
+// UpdateProfileRequestDTO
+export interface UpdateProfileRequestDTO {
+  nom?: string;
+  prenom?: string;
+  poids?: number;
+  taille?: number;
+  age?: number;
+  sexe?: string;
+  objectif?: string;
+  niveau?: string;
+  blessures?: string;
+}
+
+// RefreshTokenRequestDTO
+export interface RefreshTokenRequestDTO {
+  refreshToken: string;
+}

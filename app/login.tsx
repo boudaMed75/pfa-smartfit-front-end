@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -9,28 +9,92 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Alert,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
+import * as WebBrowser from 'expo-web-browser';
+import * as Google from 'expo-auth-session/providers/google';
+import * as AuthSession from 'expo-auth-session';
 
 import { useAuth } from '@/context/auth';
+import { authService } from '@/api-service/auth/authService';
+
+WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  
   const router = useRouter();
   const { signIn } = useAuth();
 
-  const handleLogin = () => {
-    // Basic validation / mock login
-    if (email && password) {
-      signIn({
-        id: '1',
-        name: 'Utilisateur',
-        email: email,
-        role: 'user', // Ou null pour les forcer à choisir un rôle
+  const redirectUri = AuthSession.makeRedirectUri();
+  
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    webClientId: '828721106306-r49pf7m619uvo6po36huss6ggfrh4tc2.apps.googleusercontent.com',
+    clientId: '828721106306-r49pf7m619uvo6po36huss6ggfrh4tc2.apps.googleusercontent.com',
+    redirectUri,
+  });
+
+  useEffect(() => {
+    if (response?.type === 'success') {
+      const { authentication } = response;
+      if (authentication?.accessToken) {
+        fetchUserInfo(authentication.accessToken);
+      }
+    }
+  }, [response]);
+
+  const fetchUserInfo = async (token: string) => {
+    try {
+      const res = await fetch('https://www.googleapis.com/userinfo/v2/me', {
+        headers: { Authorization: `Bearer ${token}` },
       });
+      const user = await res.json();
+      signIn({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: null,
+      });
+    } catch (error) {
+      console.error('Error fetching Google user data:', error);
+    }
+  };
+
+  const handleLogin = async () => {
+    // Admin bypass for testing
+    if (email === 'admin.123@gmail.com' && password === '12345678') {
+      signIn({
+        id: 'admin_1',
+        name: 'Administrateur',
+        email: email,
+        role: 'admin',
+      });
+      return;
+    }
+
+    if (!email || !password) {
+      Alert.alert('Erreur', 'Veuillez remplir tous les champs');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await authService.login({ email, password });
+      signIn({
+        id: response.userId,
+        name: response.nom,
+        email: response.email,
+        role: response.type,
+      });
+    } catch (error: any) {
+      Alert.alert('Erreur de connexion', 'Email ou mot de passe incorrect.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -85,8 +149,14 @@ export default function LoginScreen() {
           </View>
 
           {/* Login Button */}
-          <TouchableOpacity style={styles.loginButton} onPress={handleLogin}>
-            <Text style={styles.loginButtonText}>Connecter</Text>
+          <TouchableOpacity 
+            style={[styles.loginButton, isLoading && { opacity: 0.7 }]} 
+            onPress={handleLogin}
+            disabled={isLoading}
+          >
+            <Text style={styles.loginButtonText}>
+              {isLoading ? 'Connexion en cours...' : 'Connecter'}
+            </Text>
           </TouchableOpacity>
 
           {/* Divider */}
@@ -104,7 +174,11 @@ export default function LoginScreen() {
             <TouchableOpacity style={styles.socialBtn}>
               <MaterialCommunityIcons name="facebook" size={24} color="#4267B2" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.socialBtn}>
+            <TouchableOpacity 
+              style={styles.socialBtn} 
+              disabled={!request}
+              onPress={() => promptAsync()}
+            >
               <MaterialCommunityIcons name="google" size={24} color="#DB4437" />
             </TouchableOpacity>
           </View>
