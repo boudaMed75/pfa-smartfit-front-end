@@ -1,4 +1,5 @@
-import { useRouter, useSegments, useRootNavigationState } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
 type User = {
@@ -31,13 +32,17 @@ function useProtectedRoute(user: User, isLoading: boolean) {
   const segments = useSegments();
   const router = useRouter();
   const rootNavigationState = useRootNavigationState();
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
-    if (isLoading) return;
-    if (!rootNavigationState?.key) return; // Attend que le Root Layout soit monté
+    if (!rootNavigationState?.key) return;
+    setIsReady(true);
+  }, [rootNavigationState?.key]);
 
-    const inAuthGroup = segments[0] === 'login' || segments[0] === 'signup' || segments[0] === 'onboarding' || segments[0] === 'role-selection';
+  useEffect(() => {
+    if (isLoading || !isReady) return;
 
+<<<<<<< HEAD
     const navigate = () => {
       if (
         // Si l'utilisateur n'est pas connecté et n'est pas déjà sur une page d'auth
@@ -63,6 +68,31 @@ function useProtectedRoute(user: User, isLoading: boolean) {
     const timeoutId = setTimeout(navigate, 0);
     return () => clearTimeout(timeoutId);
   }, [user, segments, isLoading, rootNavigationState?.key]);
+=======
+    const checkAndRedirect = async () => {
+      const publicGroups = ['intro', 'profile-selection', 'login', 'signup', 'role-selection'];
+      const currentSegment = segments[0] || '';
+      
+      const inAuthGroup = publicGroups.includes(currentSegment);
+
+      if (!user && !inAuthGroup) {
+        // Redirige vers la page intro (première page)
+        router.replace('/intro');
+      } else if (user && inAuthGroup) {
+        // On récupère le rôle au moment de la redirection pour avoir la valeur la plus récente
+        const storedRole = await AsyncStorage.getItem('selectedRole');
+        
+        if (storedRole === 'coach') {
+          router.replace('/(coach-tabs)');
+        } else {
+          router.replace('/(tabs)');
+        }
+      }
+    };
+
+    checkAndRedirect();
+  }, [user, segments, isLoading, isReady]);
+>>>>>>> d4cd250c584e2271b8cc938db2f8fab5bde685f9
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

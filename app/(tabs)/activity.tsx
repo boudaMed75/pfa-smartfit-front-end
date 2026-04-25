@@ -3,6 +3,9 @@ import { StyleSheet, View, Text, ScrollView, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
+import { useRouter } from 'expo-router';
+import { BarChart } from 'react-native-chart-kit';
+import GlassCard from '@/components/GlassCard';
 
 const { width } = Dimensions.get('window');
 
@@ -13,15 +16,8 @@ const STATS = [
   { label: 'Score', value: '87', icon: 'trophy' as const, trend: '+5' },
 ];
 
-const WEEKLY = [
-  { day: 'L', value: 60 },
-  { day: 'M', value: 80 },
-  { day: 'M', value: 45 },
-  { day: 'J', value: 95 },
-  { day: 'V', value: 70 },
-  { day: 'S', value: 100 },
-  { day: 'D', value: 30 },
-];
+const WEEKLY_LABELS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const WEEKLY_DATA = [60, 80, 45, 95, 70, 100, 30];
 
 const BODY_PARTS = [
   { name: 'Poitrine', progress: 78 },
@@ -32,6 +28,8 @@ const BODY_PARTS = [
 ];
 
 export default function ActivityScreen() {
+  const router = useRouter();
+
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
@@ -55,25 +53,39 @@ export default function ActivityScreen() {
         </View>
 
         {/* Weekly Activity */}
-        <View style={styles.card}>
+        <GlassCard style={styles.card}>
           <Text style={styles.sectionTitle}>Activité hebdomadaire</Text>
-          <View style={styles.chartRow}>
-            {WEEKLY.map((item, i) => (
-              <View key={i} style={styles.barCol}>
-                <View style={styles.barTrack}>
-                  <View
-                    style={[
-                      styles.barFill,
-                      { height: `${item.value}%` },
-                      item.value >= 90 && styles.barActive,
-                    ]}
-                  />
-                </View>
-                <Text style={styles.barDay}>{item.day}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
+          <BarChart
+            data={{
+              labels: WEEKLY_LABELS,
+              datasets: [{ data: WEEKLY_DATA }],
+            }}
+            width={width - 40} // padding from GlassCard is 20*2 = 40
+            height={180}
+            yAxisLabel=""
+            yAxisSuffix=""
+            chartConfig={{
+              backgroundColor: 'transparent',
+              backgroundGradientFrom: Colors.dark.glassBg,
+              backgroundGradientTo: Colors.dark.glassBg,
+              backgroundGradientFromOpacity: 0,
+              backgroundGradientToOpacity: 0,
+              decimalPlaces: 0,
+              color: (opacity = 1) => `rgba(0, 255, 136, ${opacity})`,
+              labelColor: (opacity = 1) => `rgba(255, 255, 255, ${opacity})`,
+              style: { borderRadius: 16 },
+              barPercentage: 0.6,
+            }}
+            style={{
+              marginVertical: 8,
+              borderRadius: 16,
+              marginLeft: -20,
+            }}
+            withInnerLines={false}
+            showBarTops={false}
+            showValuesOnTopOfBars={true}
+          />
+        </GlassCard>
 
         {/* Body Part Progress */}
         <View style={styles.card}>
@@ -87,6 +99,21 @@ export default function ActivityScreen() {
               <Text style={styles.progressValue}>{part.progress}%</Text>
             </View>
           ))}
+        </View>
+        {/* Navigation Buttons */}
+        <View style={styles.actionRow}>
+          <View style={styles.actionButtonContainer}>
+            <View style={styles.actionButton} onTouchEnd={() => router.push('/history')}>
+              <MaterialCommunityIcons name="history" size={24} color={Colors.dark.primary} />
+              <Text style={styles.actionText}>Historique</Text>
+            </View>
+          </View>
+          <View style={styles.actionButtonContainer}>
+            <View style={styles.actionButton} onTouchEnd={() => router.push('/progression')}>
+              <MaterialCommunityIcons name="chart-areaspline" size={24} color={Colors.dark.primary} />
+              <Text style={styles.actionText}>Progression</Text>
+            </View>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -158,49 +185,14 @@ const styles = StyleSheet.create({
   },
   card: {
     marginHorizontal: 20,
-    backgroundColor: Colors.dark.glassBg,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.dark.glassBorder,
-    padding: 20,
     marginBottom: 20,
+    padding: 20,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: Colors.dark.text,
     marginBottom: 16,
-  },
-  chartRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    height: 120,
-  },
-  barCol: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  barTrack: {
-    width: 14,
-    height: 100,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderRadius: 7,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-  },
-  barFill: {
-    width: '100%',
-    backgroundColor: 'rgba(0, 255, 136, 0.3)',
-    borderRadius: 7,
-  },
-  barActive: {
-    backgroundColor: Colors.dark.primary,
-  },
-  barDay: {
-    fontSize: 11,
-    color: Colors.dark.textSecondary,
-    marginTop: 6,
   },
   progressRow: {
     flexDirection: 'row',
@@ -231,5 +223,30 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     width: 40,
     textAlign: 'right',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    gap: 16,
+    marginBottom: 20,
+  },
+  actionButtonContainer: {
+    flex: 1,
+  },
+  actionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.dark.glassBg,
+    paddingVertical: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.dark.glassBorder,
+    gap: 8,
+  },
+  actionText: {
+    color: Colors.dark.text,
+    fontSize: 14,
+    fontWeight: 'bold',
   },
 });

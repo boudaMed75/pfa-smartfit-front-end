@@ -4,6 +4,7 @@ import { Platform, View, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons, Ionicons, FontAwesome5 } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
 import { BlurView } from 'expo-blur';
+import { Stack } from "expo-router";
 
 export default function TabLayout() {
   return (
@@ -61,6 +62,7 @@ export default function TabLayout() {
       />
     </Tabs>
   );
+  return <Stack />;
 }
 
 const styles = StyleSheet.create({

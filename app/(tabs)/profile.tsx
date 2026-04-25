@@ -4,18 +4,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
 import { useAuth } from '@/context/auth';
+import { useRouter } from 'expo-router';
 
 const MENU_ITEMS = [
-  { icon: 'target' as const, label: 'Objectifs', badge: null },
-  { icon: 'chart-timeline-variant' as const, label: 'Historique', badge: null },
-  { icon: 'bell-outline' as const, label: 'Notifications', badge: '3' },
-  { icon: 'cog-outline' as const, label: 'Paramètres', badge: null },
-  { icon: 'shield-check-outline' as const, label: 'Confidentialité', badge: null },
-  { icon: 'help-circle-outline' as const, label: 'Aide', badge: null },
+  { icon: 'target' as const, label: 'Objectifs', badge: null, route: '/goals' },
+  { icon: 'chart-timeline-variant' as const, label: 'Historique', badge: null, route: '/history' },
+  { icon: 'bell-outline' as const, label: 'Notifications', badge: '3', route: null },
+  { icon: 'cog-outline' as const, label: 'Paramètres', badge: null, route: null },
+  { icon: 'shield-check-outline' as const, label: 'Confidentialité', badge: null, route: null },
+  { icon: 'help-circle-outline' as const, label: 'Aide', badge: null, route: null },
 ];
 
 export default function ProfileScreen() {
   const { signOut } = useAuth();
+  const router = useRouter();
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -27,8 +29,20 @@ export default function ProfileScreen() {
           <View style={styles.avatarLarge}>
             <MaterialCommunityIcons name="account" size={48} color={Colors.dark.primary} />
           </View>
-          <Text style={styles.profileName}>Jane Doe</Text>
-          <Text style={styles.profileEmail}>jane.doe@email.com</Text>
+          <Text style={styles.profileName}>Wiam</Text>
+          <Text style={styles.profileEmail}>wiam@gmail.com</Text>
+
+          <View style={styles.badgeContainer}>
+            <View style={styles.streakBadge}>
+              <MaterialCommunityIcons name="fire" size={20} color="#FF6B6B" />
+              <Text style={styles.streakText}>5 Jours</Text>
+            </View>
+            <View style={styles.xpBadge}>
+              <MaterialCommunityIcons name="star" size={20} color="#FFD700" />
+              <Text style={styles.xpText}>Lvl 12</Text>
+            </View>
+          </View>
+
           <View style={styles.profileStatsRow}>
             <View style={styles.profileStat}>
               <Text style={styles.profileStatValue}>24</Text>
@@ -72,7 +86,11 @@ export default function ProfileScreen() {
         {/* Menu */}
         <View style={styles.menuCard}>
           {MENU_ITEMS.map((item, i) => (
-            <TouchableOpacity key={i} style={styles.menuItem}>
+            <TouchableOpacity 
+              key={i} 
+              style={styles.menuItem}
+              onPress={() => item.route && router.push(item.route as any)}
+            >
               <MaterialCommunityIcons name={item.icon} size={22} color={Colors.dark.textSecondary} />
               <Text style={styles.menuLabel}>{item.label}</Text>
               <View style={{ flex: 1 }} />
@@ -139,7 +157,44 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.dark.textSecondary,
     marginTop: 4,
-    marginBottom: 20,
+    marginBottom: 16,
+  },
+  badgeContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 24,
+  },
+  streakBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 107, 107, 0.15)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 107, 107, 0.3)',
+    gap: 4,
+  },
+  streakText: {
+    color: '#FF6B6B',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  xpBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 215, 0, 0.15)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.3)',
+    gap: 4,
+  },
+  xpText: {
+    color: '#FFD700',
+    fontWeight: 'bold',
+    fontSize: 14,
   },
   profileStatsRow: {
     flexDirection: 'row',
