@@ -64,3 +64,25 @@ export interface UpdateProfileRequestDTO {
 export interface RefreshTokenRequestDTO {
   refreshToken: string;
 }
+
+// OnboardingRegisterRequestDTO
+export interface OnboardingRegisterRequestDTO {
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  email: string;
+  password: string;
+
+  gender: 'male' | 'female' | null;
+  weight: {
+    value: number;
+    unit: 'kg' | 'lbs';
+  } | null;
+  experienceLevel: string | null;
+  goals: string[];
+  reasons: string[];
+  frequencyDaysPerWeek: number | null;
+  commitmentDuration: string | null;
+  equipment: string[];
+  focusAreas: string[];
+}

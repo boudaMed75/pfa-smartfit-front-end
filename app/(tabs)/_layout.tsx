@@ -1,93 +1,88 @@
 import { Tabs } from 'expo-router';
 import React from 'react';
-import { Platform, View, StyleSheet } from 'react-native';
-import { MaterialCommunityIcons, Ionicons, FontAwesome5 } from '@expo/vector-icons';
-import { Colors } from '@/constants/theme';
-import { BlurView } from 'expo-blur';
-import { Stack } from "expo-router";
+import { Platform, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Fonts } from '@/constants/theme';
+import { useTheme } from '@/context/theme';
+import { BottomTabBar } from '@react-navigation/bottom-tabs';
+import { WorkoutBanner } from '@/components/WorkoutBanner';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 export default function TabLayout() {
+  const { colors } = useTheme();
+
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors.dark.primary,
-        tabBarInactiveTintColor: Colors.dark.icon,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.tabBarInactive,
         headerShown: false,
-        tabBarStyle: styles.tabBar,
-        tabBarBackground: () => (
-          <BlurView intensity={20} style={StyleSheet.absoluteFill} tint="dark" />
-        ),
-      }}>
+        tabBarStyle: {
+          backgroundColor: colors.tabBar,
+          borderTopColor: colors.tabBarBorder,
+          borderTopWidth: 1,
+          height: Platform.OS === 'ios' ? 85 : 65,
+          paddingBottom: Platform.OS === 'ios' ? 25 : 10,
+          paddingTop: 10,
+          elevation: 0,
+        },
+        tabBarLabelStyle: styles.tabBarLabel,
+      }}
+      tabBar={(props) => (
+        <Animated.View entering={FadeInDown.delay(100).duration(400)} style={styles.tabBarContainer}>
+          <WorkoutBanner />
+          <BottomTabBar {...props} />
+        </Animated.View>
+      )}
+    >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Accueil',
-          tabBarIcon: ({ color }) => <MaterialCommunityIcons size={24} name="home" color={color} />,
+          title: 'Home',
+          tabBarIcon: ({ color }) => <Ionicons size={24} name="home-outline" color={color} />,
         }}
       />
       <Tabs.Screen
-        name="activity"
+        name="explore"
         options={{
-          title: 'Stats',
-          tabBarIcon: ({ color }) => <MaterialCommunityIcons size={24} name="chart-line" color={color} />,
+          title: 'Explore',
+          tabBarIcon: ({ color }) => <Ionicons size={24} name="search-outline" color={color} />,
         }}
       />
       <Tabs.Screen
         name="workout"
         options={{
-          title: 'Entraînement',
-          tabBarIcon: ({ color }) => <FontAwesome5 size={22} name="dumbbell" color={color} />,
+          title: 'Workout',
+          tabBarIcon: ({ color }) => <Ionicons size={24} name="add-circle-outline" color={color} />,
         }}
       />
       <Tabs.Screen
-        name="nutrition"
+        name="activity"
         options={{
-          title: 'Nutrition',
-          tabBarIcon: ({ color }) => <MaterialCommunityIcons size={24} name="apple" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="chat"
-        options={{
-          title: 'Chat',
-          tabBarIcon: ({ color }) => <MaterialCommunityIcons size={24} name="message-text" color={color} />,
+          title: 'Progress',
+          tabBarIcon: ({ color }) => <Ionicons size={24} name="trending-up-outline" color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profil',
-          tabBarIcon: ({ color }) => <MaterialCommunityIcons size={24} name="account" color={color} />,
+          title: 'You',
+          tabBarIcon: ({ color }) => <Ionicons size={24} name="person-outline" color={color} />,
         }}
       />
+      <Tabs.Screen name="nutrition" options={{ href: null }} />
+      <Tabs.Screen name="chat"      options={{ href: null }} />
     </Tabs>
   );
-  return <Stack />;
 }
 
 const styles = StyleSheet.create({
-  tabBar: {
-    position: 'absolute',
-    bottom: 25,
-    left: 20,
-    right: 20,
-    elevation: 0,
-    backgroundColor: Colors.dark.glassBg,
-    borderRadius: 25,
-    height: 70,
-    borderWidth: 1,
-    borderColor: Colors.dark.glassBorder,
-    overflow: 'hidden',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.25,
-        shadowRadius: 3.5,
-      },
-      android: {
-        elevation: 5,
-      },
-    }),
+  tabBarContainer: {
+    backgroundColor: 'transparent',
+  },
+  tabBarLabel: {
+    fontFamily: Fonts.regular,
+    fontSize: 11,
+    marginTop: 4,
   },
 });

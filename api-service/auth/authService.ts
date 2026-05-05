@@ -1,4 +1,5 @@
 import axios from 'axios';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { 
   AuthenticationResponseDTO, 
   RegisterRequestDTO, 
@@ -6,6 +7,7 @@ import {
   ChangePasswordRequestDTO, 
   UpdateProfileRequestDTO, 
   RefreshTokenRequestDTO,
+  OnboardingRegisterRequestDTO,
 } from '../../models/auth';
 
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
@@ -18,6 +20,20 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+// Intercepteur pour injecter automatiquement le token JWT si disponible
+api.interceptors.request.use(
+  async (config) => {
+    const token = await AsyncStorage.getItem('accessToken');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
 
 /**
  * Service pour l'authentification et la gestion des utilisateurs utilisant Axios
@@ -32,6 +48,14 @@ export const authService = {
   },
 
   /**
+   * Créer un nouveau compte via le flow Onboarding
+   */
+  registerOnboarding: async (request: OnboardingRegisterRequestDTO): Promise<AuthenticationResponseDTO> => {
+    const response = await api.post<AuthenticationResponseDTO>('/register-onboarding', request);
+    return response.data;
+  },
+
+  /**
    * Authentifier un utilisateur (Login)
    */
   login: async (request: LoginRequestDTO): Promise<AuthenticationResponseDTO> => {
@@ -42,13 +66,12 @@ export const authService = {
   /**
    * Changer le mot de passe
    */
-  changePassword: async (userId: string, request: ChangePasswordRequestDTO, token: string): Promise<{ message: string }> => {
+  changePassword: async (userId: string, request: ChangePasswordRequestDTO): Promise<{ message: string }> => {
     const response = await api.post<{ message: string }>(
       '/change-password', 
       request, 
       {
-        params: { userId },
-        headers: { Authorization: `Bearer ${token}` }
+        params: { userId }
       }
     );
     return response.data;
@@ -65,13 +88,10 @@ export const authService = {
   /**
    * Mettre à jour le profil
    */
-  updateProfile: async (userId: string, request: UpdateProfileRequestDTO, token: string): Promise<any> => {
+  updateProfile: async (userId: string, request: UpdateProfileRequestDTO): Promise<any> => {
     const response = await api.put<any>(
       `/profile/${userId}`, 
-      request,
-      {
-        headers: { Authorization: `Bearer ${token}` }
-      }
+      request
     );
     return response.data;
   },
@@ -97,21 +117,18 @@ export const authService = {
   /**
    * Obtenir le profil utilisateur
    */
-  getUserProfile: async (userId: string, token: string): Promise<any> => {
-    const response = await api.get<any>(`/profile/${userId}`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
+  getUserProfile: async (userId: string): Promise<any> => {
+    const response = await api.get<any>(`/profile/${userId}`);
     return response.data;
   },
 
   /**
    * Supprimer le compte
    */
-  deleteAccount: async (userId: string, password: string, token: string): Promise<{ message: string }> => {
+  deleteAccount: async (userId: string, password: string): Promise<{ message: string }> => {
     const response = await api.delete<{ message: string }>('/delete-account', {
       params: { userId },
-      data: { password },
-      headers: { Authorization: `Bearer ${token}` }
+      data: { password }
     });
     return response.data;
   },
@@ -119,13 +136,12 @@ export const authService = {
   /**
    * Vérifier le mot de passe actuel
    */
-  verifyPassword: async (userId: string, password: string, token: string): Promise<{ valid: boolean }> => {
+  verifyPassword: async (userId: string, password: string): Promise<{ valid: boolean }> => {
     const response = await api.post<{ valid: boolean }>(
       '/verify-password', 
       { password },
       {
-        params: { userId },
-        headers: { Authorization: `Bearer ${token}` }
+        params: { userId }
       }
     );
     return response.data;
@@ -134,13 +150,12 @@ export const authService = {
   /**
    * Déconnecter l'utilisateur (Logout)
    */
-  logout: async (userId: string, token: string): Promise<{ message: string }> => {
+  logout: async (userId: string): Promise<{ message: string }> => {
     const response = await api.post<{ message: string }>(
       '/logout', 
       null, 
       {
-        params: { userId },
-        headers: { Authorization: `Bearer ${token}` }
+        params: { userId }
       }
     );
     return response.data;

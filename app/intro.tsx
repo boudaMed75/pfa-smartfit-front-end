@@ -36,7 +36,7 @@ export default function IntroScreen() {
   }, []);
 
   const handleGetStarted = () => {
-    router.replace('/profile-selection');
+    router.replace('/welcome');
   };
 
   return (

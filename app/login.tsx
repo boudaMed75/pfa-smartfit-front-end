@@ -90,6 +90,7 @@ export default function LoginScreen() {
         name: response.nom,
         email: response.email,
         role: response.type,
+        accessToken: response.accessToken,
       });
     } catch (error: any) {
       Alert.alert('Erreur de connexion', 'Email ou mot de passe incorrect.');

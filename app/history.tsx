@@ -1,93 +1,188 @@
-import { Colors } from '@/constants/theme';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  SafeAreaView,
-  ScrollView,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useTheme } from '@/context/theme';
+import { Fonts } from '@/constants/theme';
+import { activityService } from '@/api-service/sportif/activity-service/activityService';
+import { WorkoutActivityResponseDTO } from '@/models/activity';
+import { FeedPost } from '@/components/home/FeedPost';
 
-const mockHistory = [
-  { id: '1', date: 'Aujourd\'hui', title: 'Haut du corps', duration: '45 min', calories: 320, type: 'Musculation' },
-  { id: '2', date: 'Hier', title: 'Cardio HIIT', duration: '30 min', calories: 450, type: 'Cardio' },
-  { id: '3', date: 'Lun. 12 Oct', title: 'Bas du corps', duration: '55 min', calories: 400, type: 'Musculation' },
-  { id: '4', date: 'Sam. 10 Oct', title: 'Yoga Récupération', duration: '40 min', calories: 150, type: 'Récupération' },
-];
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const formatDuration = (start: string, end?: string): string => {
+  if (!end) return '—';
+  const diff = Math.floor((new Date(end).getTime() - new Date(start).getTime()) / 1000);
+  const h = Math.floor(diff / 3600);
+  const m = Math.floor((diff % 3600) / 60);
+  if (h > 0) return `${h}h ${m}min`;
+  return `${m}min`;
+};
 
+const formatTimeAgo = (isoDate: string): string => {
+  const date = new Date(isoDate);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffH = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffD = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  if (diffH < 1) return 'Just now';
+  if (diffH < 24) return `${diffH}h ago`;
+  if (diffD === 1) return 'Yesterday';
+  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+};
+
+const mapExercises = (activity: WorkoutActivityResponseDTO) => {
+  if (!activity.exercises || activity.exercises.length === 0) return [];
+  return activity.exercises.map(ex => ({
+    name: ex.name.charAt(0).toUpperCase() + ex.name.slice(1),
+    sets: ex.sets?.length ?? 0,
+    image: ex.gifUrl ?? '',
+  }));
+};
+
+// ── Main Screen ───────────────────────────────────────────────────────────────
 export default function HistoryScreen() {
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = makeStyles(colors);
+
+  const [activities, setActivities] = useState<WorkoutActivityResponseDTO[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchActivities = async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const data = await activityService.getMyActivities();
+        setActivities(data);
+      } catch (err) {
+        console.error('Failed to load activities:', err);
+        setError('Impossible de charger l\'historique.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchActivities();
+  }, []);
+
+  // Compute summary stats from real data
+  const totalActivities = activities.length;
+  const totalSeconds = activities.reduce((acc, a) => {
+    if (!a.endTime) return acc;
+    return acc + Math.floor((new Date(a.endTime).getTime() - new Date(a.startTime).getTime()) / 1000);
+  }, 0);
+  const totalHours = Math.floor(totalSeconds / 3600);
+  const totalMinutes = Math.floor((totalSeconds % 3600) / 60);
+  const totalCalories = activities.reduce((acc, a) => acc + (a.caloriesBurned ?? 0), 0);
 
   return (
-    <View style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-            <MaterialCommunityIcons name="arrow-left" size={24} color={Colors.dark.text} />
-          </TouchableOpacity>
-          <View>
-            <Text style={styles.title}>Historique</Text>
-            <Text style={styles.subtitle}>Vos séances passées</Text>
-          </View>
+    <SafeAreaView style={styles.root} edges={['top']}>
+
+      {/* Header */}
+      <Animated.View entering={FadeInDown.delay(0).duration(400)} style={styles.header}>
+        <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
+        </TouchableOpacity>
+        <View>
+          <Text style={styles.title}>History</Text>
+          <Text style={styles.subtitle}>Your past workouts</Text>
         </View>
+      </Animated.View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <View style={styles.statsRow}>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>12</Text>
-              <Text style={styles.statLabel}>Ce mois</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>8h</Text>
-              <Text style={styles.statLabel}>Temps total</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>3.2k</Text>
-              <Text style={styles.statLabel}>Kcal brûlées</Text>
-            </View>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+
+        {/* Stats Summary */}
+        <Animated.View entering={FadeInDown.delay(80).duration(400)} style={styles.statsRow}>
+          <View style={[styles.statBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.statValue, { color: colors.primary }]}>{totalActivities}</Text>
+            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Workouts</Text>
           </View>
+          <View style={[styles.statBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.statValue, { color: colors.primary }]}>
+              {totalHours > 0 ? `${totalHours}h ${totalMinutes}m` : `${totalMinutes}m`}
+            </Text>
+            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Total time</Text>
+          </View>
+          <View style={[styles.statBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.statValue, { color: colors.primary }]}>
+              {totalCalories >= 1000 ? `${(totalCalories / 1000).toFixed(1)}k` : totalCalories}
+            </Text>
+            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Kcal</Text>
+          </View>
+        </Animated.View>
 
-          {mockHistory.map(session => (
-            <View key={session.id} style={styles.card}>
-              <View style={styles.cardIcon}>
-                <MaterialCommunityIcons 
-                  name={session.type === 'Musculation' ? 'dumbbell' : session.type === 'Cardio' ? 'run' : 'yoga'} 
-                  size={24} 
-                  color={Colors.dark.primary} 
-                />
-              </View>
-              <View style={styles.cardInfo}>
-                <Text style={styles.cardTitle}>{session.title}</Text>
-                <Text style={styles.cardDate}>{session.date}</Text>
-              </View>
-              <View style={styles.cardStats}>
-                <View style={styles.statItem}>
-                  <MaterialCommunityIcons name="clock-outline" size={14} color={Colors.dark.textSecondary} />
-                  <Text style={styles.statItemText}>{session.duration}</Text>
-                </View>
-                <View style={styles.statItem}>
-                  <MaterialCommunityIcons name="fire" size={14} color="#ff4444" />
-                  <Text style={styles.statItemText}>{session.calories} kcal</Text>
-                </View>
-              </View>
-            </View>
-          ))}
-        </ScrollView>
-      </SafeAreaView>
-    </View>
+        <View style={[styles.sectionDivider, { backgroundColor: colors.sectionDivider }]} />
+
+        {/* Activities Label */}
+        <Animated.View entering={FadeInDown.delay(140).duration(400)} style={styles.sectionHeader}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>All Activities</Text>
+          <MaterialCommunityIcons name="history" size={20} color={colors.primary} />
+        </Animated.View>
+
+        {/* Loading */}
+        {isLoading && (
+          <View style={styles.centeredBox}>
+            <ActivityIndicator size="large" color={colors.primary} />
+          </View>
+        )}
+
+        {/* Error */}
+        {!isLoading && error && (
+          <View style={styles.centeredBox}>
+            <Ionicons name="cloud-offline-outline" size={48} color={colors.textMuted} />
+            <Text style={[styles.emptyTitle, { color: colors.textMuted }]}>{error}</Text>
+          </View>
+        )}
+
+        {/* Empty state */}
+        {!isLoading && !error && activities.length === 0 && (
+          <Animated.View entering={FadeInDown.delay(200).duration(400)} style={styles.centeredBox}>
+            <Ionicons name="barbell-outline" size={56} color={colors.textMuted} />
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>Aucune activité trouvée</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textMuted }]}>
+              Commencez votre premier entraînement pour le voir apparaître ici.
+            </Text>
+          </Animated.View>
+        )}
+
+        {/* Activity Feed */}
+        {!isLoading && !error && activities.map((activity, index) => (
+          <Animated.View key={activity.id} entering={FadeInDown.delay(200 + index * 60).duration(400)}>
+            <FeedPost
+              userName="Moi"
+              userAvatar="https://ui-avatars.com/api/?name=Moi&background=333333&color=fff&size=150"
+              timeAgo={formatTimeAgo(activity.startTime)}
+              workoutTitle={activity.title}
+              duration={formatDuration(activity.startTime, activity.endTime)}
+              volume={activity.totalVolumeKg != null ? `${activity.totalVolumeKg} kg` : '—'}
+              recordsCount={activity.recordsCount ?? 0}
+              exercises={mapExercises(activity)}
+              activityId={activity.id}
+            />
+            <View style={[styles.postDivider, { backgroundColor: colors.sectionDivider }]} />
+          </Animated.View>
+        ))}
+
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
+// ── Styles ────────────────────────────────────────────────────────────────────
+const makeStyles = (colors: any) => StyleSheet.create({
+  root: {
     flex: 1,
-    backgroundColor: Colors.dark.background,
-  },
-  safeArea: {
-    flex: 1,
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -101,91 +196,81 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.dark.glassBg,
+    backgroundColor: colors.card,
     justifyContent: 'center',
     alignItems: 'center',
   },
   title: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: Colors.dark.text,
+    fontFamily: Fonts.bold,
+    color: colors.text,
   },
   subtitle: {
     fontSize: 14,
-    color: Colors.dark.textSecondary,
+    fontFamily: Fonts.regular,
+    color: colors.textMuted,
   },
   scrollContent: {
-    paddingHorizontal: 20,
     paddingBottom: 40,
   },
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 24,
-    gap: 12,
+    paddingHorizontal: 20,
+    marginBottom: 8,
+    gap: 10,
   },
   statBox: {
     flex: 1,
-    backgroundColor: Colors.dark.glassBg,
-    padding: 16,
-    borderRadius: 16,
+    padding: 14,
+    borderRadius: 14,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: Colors.dark.glassBorder,
   },
   statValue: {
     fontSize: 20,
-    fontWeight: '900',
-    color: Colors.dark.primary,
+    fontFamily: Fonts.bold,
     marginBottom: 4,
   },
   statLabel: {
-    fontSize: 12,
-    color: Colors.dark.textSecondary,
+    fontSize: 11,
+    fontFamily: Fonts.regular,
   },
-  card: {
+  sectionDivider: {
+    height: 1,
+    marginVertical: 20,
+  },
+  sectionHeader: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: Colors.dark.backgroundSecondary,
-    padding: 16,
-    borderRadius: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: Colors.dark.glassBorder,
+    paddingHorizontal: 20,
+    marginBottom: 16,
   },
-  cardIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: '#00ff8815',
-    justifyContent: 'center',
+  sectionTitle: {
+    fontSize: 18,
+    fontFamily: Fonts.bold,
+  },
+  centeredBox: {
     alignItems: 'center',
-    marginRight: 16,
+    paddingVertical: 50,
+    paddingHorizontal: 30,
+    gap: 10,
   },
-  cardInfo: {
-    flex: 1,
-  },
-  cardTitle: {
+  emptyTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: Colors.dark.text,
-    marginBottom: 4,
+    fontFamily: Fonts.bold,
+    textAlign: 'center',
+    marginTop: 8,
   },
-  cardDate: {
+  emptySubtitle: {
     fontSize: 13,
-    color: Colors.dark.textSecondary,
+    fontFamily: Fonts.regular,
+    textAlign: 'center',
+    marginTop: 4,
   },
-  cardStats: {
-    alignItems: 'flex-end',
-    gap: 4,
-  },
-  statItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  statItemText: {
-    fontSize: 12,
-    color: Colors.dark.textSecondary,
+  postDivider: {
+    height: 1,
+    marginVertical: 16,
   },
 });

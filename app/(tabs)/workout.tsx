@@ -1,267 +1,593 @@
-import React from 'react';
-import { StyleSheet, View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState, useRef } from 'react';
+import {
+  StyleSheet,
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Animated,
+  Dimensions,
+  Image,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
 import { useRouter } from 'expo-router';
-import AnimatedButton from '@/components/AnimatedButton';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '@/context/theme';
+import Reanimated, { FadeInDown } from 'react-native-reanimated';
 
-const EXERCISES = [
-  { id: '1', title: 'Squat', subtitle: '3 séries x 12 reps', icon: 'human' as const },
-  { id: '2', title: 'Pompes', subtitle: '3 séries x 10 reps', icon: 'arm-flex' as const },
-  { id: '3', title: 'Tirage', subtitle: '3 séries x 12 reps', icon: 'rowing' as const },
-  { id: '4', title: 'Fentes', subtitle: '3 séries x 10 reps', icon: 'walk' as const },
-  { id: '5', title: 'Planche', subtitle: '3 séries x 45 sec', icon: 'human-handsdown' as const },
+const { width } = Dimensions.get('window');
+
+const SUGGESTED_WORKOUTS = [
+  {
+    id: '1',
+    title: 'Morning Workout',
+    subtitle: 'Favorites',
+    color: '#C49A8A',
+    initials: 'Mw',
+    exercises: 5,
+    duration: '30 min',
+  },
+  {
+    id: '2',
+    title: '[LOWER] DAY 2 - LO...',
+    subtitle: 'Calisthenics workout...',
+    image: null,
+    color: '#2A2A2A',
+    initials: null,
+    exercises: 8,
+    duration: '45 min',
+  },
+  {
+    id: '3',
+    title: '[FULL] DAY...',
+    subtitle: 'Calistheni...',
+    image: null,
+    color: '#1A1A2E',
+    initials: null,
+    exercises: 10,
+    duration: '60 min',
+  },
 ];
+
+const TABS = ['Workout now', 'Library'];
 
 export default function WorkoutScreen() {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState(0);
+  const underlineAnim = useRef(new Animated.Value(0)).current;
+  const { colors } = useTheme();
+  const styles = makeStyles(colors);
+
+  const handleTabChange = (index: number) => {
+    setActiveTab(index);
+    Animated.spring(underlineAnim, {
+      toValue: index,
+      useNativeDriver: false,
+      tension: 120,
+      friction: 10,
+    }).start();
+  };
+
+  const underlineLeft = underlineAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0%', '50%'],
+  });
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
-        <Text style={styles.pageTitle}>Full Body Workout</Text>
-        <Text style={styles.pageSubtitle}>45 min • 5 exercices • Intermédiaire</Text>
-
-        {/* AI Tracking Card */}
-        <TouchableOpacity style={styles.aiTrackingCard} activeOpacity={0.8}>
-          <View style={styles.aiGlow} />
-          <View style={styles.aiTrackingContent}>
-            <View style={styles.aiIconWrap}>
-              <MaterialCommunityIcons name="camera-outline" size={28} color={Colors.dark.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.aiTrackingTitle}>Suivi IA en temps réel</Text>
-              <Text style={styles.aiTrackingSubtitle}>Activez la caméra pour le pose tracking</Text>
-            </View>
-            <MaterialCommunityIcons name="chevron-right" size={24} color={Colors.dark.primary} />
-          </View>
-        </TouchableOpacity>
-
-        {/* Exercise List */}
-        <View style={styles.exerciseList}>
-          {EXERCISES.map((exercise, index) => (
-            <TouchableOpacity key={exercise.id} style={styles.exerciseItem} activeOpacity={0.7}>
-              <View style={styles.exerciseNumber}>
-                <Text style={styles.exerciseNumberText}>{index + 1}</Text>
-              </View>
-              <View style={styles.exerciseInfo}>
-                <Text style={styles.exerciseTitle}>{exercise.title}</Text>
-                <Text style={styles.exerciseSubtitle}>{exercise.subtitle}</Text>
-              </View>
-              <TouchableOpacity 
-                style={styles.playButton} 
-                onPress={() => router.push('/workout-player')}
+      {/* Header Tabs */}
+      <Reanimated.View entering={FadeInDown.delay(100).duration(400)} style={styles.tabContainer}>
+        <View style={styles.tabRow}>
+          {TABS.map((tab, index) => (
+            <TouchableOpacity
+              key={tab}
+              style={styles.tabItem}
+              onPress={() => handleTabChange(index)}
+              activeOpacity={0.7}
+            >
+              <Text
+                style={[
+                  styles.tabText,
+                  activeTab === index && styles.tabTextActive,
+                ]}
               >
-                <MaterialCommunityIcons name="play-circle" size={36} color={Colors.dark.primary} />
-              </TouchableOpacity>
+                {tab}
+              </Text>
             </TouchableOpacity>
           ))}
         </View>
-
-        {/* Active Workout Preview */}
-        <View style={styles.previewCard}>
-          <Text style={styles.sectionTitle}>Suivi en direct</Text>
-          <View style={styles.cameraPlaceholder}>
-            <MaterialCommunityIcons name="camera-off" size={48} color={Colors.dark.textSecondary} />
-            <Text style={styles.cameraText}>Appuyez pour activer la caméra</Text>
-          </View>
-          <View style={styles.metricsRow}>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricValue}>8/12</Text>
-              <Text style={styles.metricLabel}>REPS</Text>
-            </View>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricValue}>2/3</Text>
-              <Text style={styles.metricLabel}>SÉRIES</Text>
-            </View>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricValue}>65%</Text>
-              <Text style={styles.metricLabel}>PERF.</Text>
-            </View>
-          </View>
+        <View style={styles.tabUnderlineTrack}>
+          <Animated.View style={[styles.tabUnderline, { left: underlineLeft }]} />
         </View>
+      </Reanimated.View>
 
-        {/* Start button */}
-        <View style={{ paddingHorizontal: 20 }}>
-          <AnimatedButton
-            title="Commencer l'entraînement"
-            icon="play"
-            onPress={() => router.push('/workout-player')}
-            variant="primary"
-          />
-        </View>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 120 }}
+      >
+        {activeTab === 0 ? (
+          <>
+            {/* Start New Workout Card */}
+            <Reanimated.View entering={FadeInDown.delay(200).duration(400)}>
+              <TouchableOpacity
+                style={styles.startNewCard}
+                activeOpacity={0.85}
+                onPress={() => router.push('/workout-session')}
+              >
+                <View style={styles.startNewIconWrap}>
+                  <MaterialCommunityIcons
+                    name="play-circle-outline"
+                    size={28}
+                    color={colors.text}
+                  />
+                </View>
+                <View>
+                  <Text style={styles.startNewTitle}>Start new workout</Text>
+                  <Text style={styles.startNewSubtitle}>Log without a plan</Text>
+                </View>
+              </TouchableOpacity>
+            </Reanimated.View>
+
+            {/* Suggested Workouts */}
+            <Reanimated.Text entering={FadeInDown.delay(300).duration(400)} style={styles.sectionLabel}>Suggested Workouts</Reanimated.Text>
+            <Reanimated.ScrollView
+              entering={FadeInDown.delay(400).duration(400)}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.suggestedList}
+            >
+              {SUGGESTED_WORKOUTS.map((workout) => (
+                <TouchableOpacity
+                  key={workout.id}
+                  style={styles.workoutCard}
+                  activeOpacity={0.8}
+                  onPress={() => router.push('/workout-session')}
+                >
+                  <View
+                    style={[
+                      styles.workoutCardImage,
+                      { backgroundColor: workout.color },
+                    ]}
+                  >
+                    {workout.initials ? (
+                      <Text style={styles.workoutInitials}>{workout.initials}</Text>
+                    ) : (
+                      <MaterialCommunityIcons
+                        name="dumbbell"
+                        size={36}
+                        color="rgba(255,255,255,0.3)"
+                      />
+                    )}
+                    <LinearGradient
+                      colors={['transparent', 'rgba(0,0,0,0.6)']}
+                      style={styles.workoutCardGradient}
+                    />
+                  </View>
+                  <Text style={styles.workoutCardTitle} numberOfLines={2}>
+                    {workout.title}
+                  </Text>
+                  <Text style={styles.workoutCardSubtitle} numberOfLines={1}>
+                    {workout.subtitle}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </Reanimated.ScrollView>
+
+            {/* Find Plans */}
+            <Reanimated.View entering={FadeInDown.delay(500).duration(400)}>
+              <TouchableOpacity style={styles.actionCard} activeOpacity={0.85}>
+                <View style={styles.actionIconWrap}>
+                  <MaterialCommunityIcons
+                    name="magnify"
+                    size={24}
+                    color={colors.text}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.actionTitle}>Find Plans</Text>
+                  <Text style={styles.actionSubtitle}>Browse our curated workout plans</Text>
+                </View>
+              </TouchableOpacity>
+            </Reanimated.View>
+
+            {/* Create Plan */}
+            <Reanimated.View entering={FadeInDown.delay(600).duration(400)}>
+              <TouchableOpacity style={styles.actionCard} activeOpacity={0.85}>
+                <View style={styles.actionIconWrap}>
+                  <MaterialCommunityIcons
+                    name="plus"
+                    size={24}
+                    color={colors.text}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.actionTitle}>Create Plan</Text>
+                  <Text style={styles.actionSubtitle}>Design your own workout plan</Text>
+                </View>
+              </TouchableOpacity>
+            </Reanimated.View>
+
+            {/* AI Tracking */}
+            <Reanimated.View entering={FadeInDown.delay(700).duration(400)}>
+              <TouchableOpacity style={styles.aiCard} activeOpacity={0.85}>
+                <View style={styles.aiGlow} />
+                <View style={styles.aiCardContent}>
+                  <View style={styles.aiIconWrap}>
+                    <MaterialCommunityIcons
+                      name="robot-outline"
+                      size={26}
+                      color={colors.primary}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.aiCardTitle}>Suivi IA en temps réel</Text>
+                    <Text style={styles.aiCardSubtitle}>
+                      Activez la caméra pour le pose tracking
+                    </Text>
+                  </View>
+                  <MaterialCommunityIcons
+                    name="chevron-right"
+                    size={22}
+                    color={colors.primary}
+                  />
+                </View>
+              </TouchableOpacity>
+            </Reanimated.View>
+          </>
+        ) : (
+          /* Library Tab */
+          <View style={styles.libraryContainer}>
+            <Reanimated.View entering={FadeInDown.delay(200).duration(400)}>
+              <TouchableOpacity
+                style={styles.libraryCard}
+                activeOpacity={0.8}
+                onPress={() => router.push('/exercise-library')}
+              >
+                <View style={styles.libraryIconWrap}>
+                  <MaterialCommunityIcons
+                    name="dumbbell"
+                    size={28}
+                    color={colors.primary}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.libraryTitle}>Bibliothèque d'exercices</Text>
+                  <Text style={styles.librarySubtitle}>
+                    Explorez des centaines d'exercices
+                  </Text>
+                </View>
+                <MaterialCommunityIcons
+                  name="arrow-right"
+                  size={20}
+                  color={colors.primary}
+                />
+              </TouchableOpacity>
+            </Reanimated.View>
+
+            <Reanimated.View entering={FadeInDown.delay(300).duration(400)}>
+              <TouchableOpacity style={styles.libraryCard} activeOpacity={0.8}>
+                <View style={[styles.libraryIconWrap, { backgroundColor: 'rgba(100,100,255,0.1)' }]}>
+                  <MaterialCommunityIcons
+                    name="heart-outline"
+                    size={28}
+                    color="#6B6BFF"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.libraryTitle}>Favoris</Text>
+                  <Text style={styles.librarySubtitle}>Vos exercices favoris</Text>
+                </View>
+                <MaterialCommunityIcons
+                  name="arrow-right"
+                  size={20}
+                  color={colors.textMuted}
+                />
+              </TouchableOpacity>
+            </Reanimated.View>
+
+            <Reanimated.View entering={FadeInDown.delay(400).duration(400)}>
+              <TouchableOpacity style={styles.libraryCard} activeOpacity={0.8}>
+                <View style={[styles.libraryIconWrap, { backgroundColor: 'rgba(255,165,0,0.1)' }]}>
+                  <MaterialCommunityIcons
+                    name="history"
+                    size={28}
+                    color="#FFA500"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.libraryTitle}>Historique</Text>
+                  <Text style={styles.librarySubtitle}>Vos séances passées</Text>
+                </View>
+                <MaterialCommunityIcons
+                  name="arrow-right"
+                  size={20}
+                  color={colors.textMuted}
+                />
+              </TouchableOpacity>
+            </Reanimated.View>
+          </View>
+        )}
       </ScrollView>
+
+      {/* Floating Start New Workout Button */}
+      <Reanimated.View entering={FadeInDown.delay(800).springify()} style={styles.floatingButtonContainer}>
+        <TouchableOpacity
+          style={styles.floatingButton}
+          activeOpacity={0.9}
+          onPress={() => router.push('/workout-session')}
+        >
+          <MaterialCommunityIcons name="play" size={18} color={colors.background} />
+          <Text style={styles.floatingButtonText}>Start new workout</Text>
+        </TouchableOpacity>
+      </Reanimated.View>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: Colors.dark.background,
-  },
-  pageTitle: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: Colors.dark.text,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-  },
-  pageSubtitle: {
-    fontSize: 14,
-    color: Colors.dark.textSecondary,
-    paddingHorizontal: 20,
-    marginTop: 4,
-    marginBottom: 20,
-  },
-  aiTrackingCard: {
-    marginHorizontal: 20,
-    borderRadius: 20,
-    backgroundColor: Colors.dark.backgroundSecondary,
-    borderWidth: 1,
-    borderColor: Colors.dark.primary,
-    overflow: 'hidden',
-    marginBottom: 24,
-  },
-  aiGlow: {
-    position: 'absolute',
-    top: -20,
-    left: -20,
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: Colors.dark.glow,
-  },
-  aiTrackingContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 18,
-    gap: 14,
-  },
-  aiIconWrap: {
-    width: 50,
-    height: 50,
-    borderRadius: 15,
-    backgroundColor: 'rgba(0, 255, 136, 0.15)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  aiTrackingTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: Colors.dark.text,
-  },
-  aiTrackingSubtitle: {
-    fontSize: 12,
-    color: Colors.dark.textSecondary,
-    marginTop: 2,
-  },
-  exerciseList: {
-    paddingHorizontal: 20,
-    marginBottom: 24,
-  },
-  exerciseItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.dark.glassBg,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.dark.glassBorder,
-    padding: 16,
-    marginBottom: 10,
-  },
-  exerciseNumber: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: 'rgba(0, 255, 136, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
-  },
-  exerciseNumberText: {
-    color: Colors.dark.primary,
-    fontWeight: 'bold',
-    fontSize: 14,
-  },
-  exerciseInfo: {
-    flex: 1,
-  },
-  exerciseTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.dark.text,
-  },
-  exerciseSubtitle: {
-    fontSize: 13,
-    color: Colors.dark.textSecondary,
-    marginTop: 2,
-  },
-  playButton: {
-    padding: 4,
-  },
-  previewCard: {
-    marginHorizontal: 20,
-    backgroundColor: Colors.dark.glassBg,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.dark.glassBorder,
-    padding: 20,
-    marginBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: Colors.dark.text,
-    marginBottom: 16,
-  },
-  cameraPlaceholder: {
-    height: 180,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  cameraText: {
-    fontSize: 13,
-    color: Colors.dark.textSecondary,
-    marginTop: 8,
-  },
-  metricsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-  },
-  metricBox: {
-    alignItems: 'center',
-  },
-  metricValue: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: Colors.dark.primary,
-  },
-  metricLabel: {
-    fontSize: 11,
-    color: Colors.dark.textSecondary,
-    marginTop: 4,
-    letterSpacing: 1,
-  },
-  startButton: {
-    marginHorizontal: 20,
-    backgroundColor: Colors.dark.primary,
-    borderRadius: 16,
-    paddingVertical: 18,
-    alignItems: 'center',
-    shadowColor: '#00FF88',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.4,
-    shadowRadius: 20,
-    elevation: 8,
-  },
-  startButtonText: {
-    color: '#0D1317',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-});
+function makeStyles(colors: ReturnType<typeof useTheme>['colors']) {
+  return StyleSheet.create({
+    root: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+
+    /* Tabs */
+    tabContainer: {
+      paddingHorizontal: 20,
+      paddingTop: 8,
+    },
+    tabRow: {
+      flexDirection: 'row',
+    },
+    tabItem: {
+      flex: 1,
+      paddingVertical: 12,
+      alignItems: 'flex-start',
+    },
+    tabText: {
+      fontSize: 16,
+      fontWeight: '500',
+      color: colors.textMuted,
+    },
+    tabTextActive: {
+      color: colors.text,
+      fontWeight: '700',
+    },
+    tabUnderlineTrack: {
+      height: 2,
+      backgroundColor: colors.border,
+      borderRadius: 2,
+      position: 'relative',
+    },
+    tabUnderline: {
+      position: 'absolute',
+      width: '50%',
+      height: 2,
+      backgroundColor: colors.text,
+      borderRadius: 2,
+    },
+
+    /* Start New Card */
+    startNewCard: {
+      marginHorizontal: 16,
+      marginTop: 20,
+      backgroundColor: colors.card,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: 20,
+      gap: 16,
+    },
+    startNewIconWrap: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+      backgroundColor: colors.backgroundSecondary,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    startNewTitle: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    startNewSubtitle: {
+      fontSize: 13,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+
+    /* Suggested */
+    sectionLabel: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: colors.text,
+      paddingHorizontal: 16,
+      marginTop: 28,
+      marginBottom: 14,
+    },
+    suggestedList: {
+      paddingHorizontal: 16,
+      gap: 12,
+    },
+    workoutCard: {
+      width: 150,
+      marginRight: 4,
+    },
+    workoutCardImage: {
+      width: 150,
+      height: 150,
+      borderRadius: 16,
+      justifyContent: 'center',
+      alignItems: 'center',
+      overflow: 'hidden',
+      marginBottom: 8,
+    },
+    workoutCardGradient: {
+      position: 'absolute',
+      bottom: 0,
+      left: 0,
+      right: 0,
+      height: 60,
+    },
+    workoutInitials: {
+      fontSize: 32,
+      fontWeight: '800',
+      color: 'rgba(255,255,255,0.9)',
+    },
+    workoutCardTitle: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.text,
+      lineHeight: 18,
+    },
+    workoutCardSubtitle: {
+      fontSize: 12,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+
+    /* Action Cards */
+    actionCard: {
+      marginHorizontal: 16,
+      marginTop: 12,
+      backgroundColor: colors.card,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: 20,
+      gap: 16,
+    },
+    actionIconWrap: {
+      width: 44,
+      height: 44,
+      borderRadius: 12,
+      backgroundColor: colors.backgroundSecondary,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    actionTitle: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    actionSubtitle: {
+      fontSize: 12,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+
+    /* AI Card */
+    aiCard: {
+      marginHorizontal: 16,
+      marginTop: 12,
+      borderRadius: 16,
+      backgroundColor: colors.backgroundSecondary,
+      borderWidth: 1,
+      borderColor: colors.primary,
+      overflow: 'hidden',
+    },
+    aiGlow: {
+      position: 'absolute',
+      top: -30,
+      left: -30,
+      width: 120,
+      height: 120,
+      borderRadius: 60,
+      backgroundColor: 'rgba(0, 255, 136, 0.1)',
+    },
+    aiCardContent: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: 18,
+      gap: 14,
+    },
+    aiIconWrap: {
+      width: 48,
+      height: 48,
+      borderRadius: 14,
+      backgroundColor: 'rgba(0, 255, 136, 0.12)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    aiCardTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    aiCardSubtitle: {
+      fontSize: 12,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+
+    /* Library Tab */
+    libraryContainer: {
+      paddingHorizontal: 16,
+      marginTop: 20,
+      gap: 12,
+    },
+    libraryCard: {
+      backgroundColor: colors.card,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: colors.border,
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: 18,
+      gap: 16,
+    },
+    libraryIconWrap: {
+      width: 50,
+      height: 50,
+      borderRadius: 14,
+      backgroundColor: 'rgba(0, 255, 136, 0.08)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    libraryTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    librarySubtitle: {
+      fontSize: 12,
+      color: colors.textMuted,
+      marginTop: 2,
+    },
+
+    /* Floating Button */
+    floatingButtonContainer: {
+      position: 'absolute',
+      bottom: 24,
+      right: 20,
+      left: 20,
+    },
+    floatingButton: {
+      backgroundColor: colors.primary,
+      borderRadius: 30,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 16,
+      gap: 10,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.45,
+      shadowRadius: 16,
+      elevation: 10,
+    },
+    floatingButtonText: {
+      color: colors.background,
+      fontSize: 16,
+      fontWeight: '800',
+      letterSpacing: 0.3,
+    },
+  });
+}
