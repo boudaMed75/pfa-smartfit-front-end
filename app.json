@@ -39,6 +39,7 @@
             "backgroundColor": "#000000"
           }
         }
+        
       ],
       "expo-build-properties"
     ],
@@ -53,4 +54,4 @@
       }
     }
   }
-}
+} 

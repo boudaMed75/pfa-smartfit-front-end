@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, Text, ScrollView, Dimensions } from 'react-native';
+import { StyleSheet, View, Text, ScrollView, Dimensions, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme';
@@ -103,16 +103,16 @@ export default function ActivityScreen() {
         {/* Navigation Buttons */}
         <View style={styles.actionRow}>
           <View style={styles.actionButtonContainer}>
-            <View style={styles.actionButton} onTouchEnd={() => router.push('/history')}>
+            <TouchableOpacity style={styles.actionButton} onPress={() => router.push('/history')}>
               <MaterialCommunityIcons name="history" size={24} color={Colors.dark.primary} />
               <Text style={styles.actionText}>Historique</Text>
-            </View>
+            </TouchableOpacity>
           </View>
           <View style={styles.actionButtonContainer}>
-            <View style={styles.actionButton} onTouchEnd={() => router.push('/progression')}>
+            <TouchableOpacity style={styles.actionButton} onPress={() => router.push('/progression')}>
               <MaterialCommunityIcons name="chart-areaspline" size={24} color={Colors.dark.primary} />
               <Text style={styles.actionText}>Progression</Text>
-            </View>
+            </TouchableOpacity>
           </View>
         </View>
       </ScrollView>

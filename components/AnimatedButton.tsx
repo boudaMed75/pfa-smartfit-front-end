@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, TextStyle, ViewStyle } from 'react-native';
+import { StyleSheet, Text, TextStyle, ViewStyle, Pressable } from 'react-native';
 import Animated, { 
   useAnimatedStyle, 
   useSharedValue, 
@@ -82,15 +82,12 @@ export default function AnimatedButton({
 
   return (
     <Animated.View style={[animatedStyle, style]}>
-      <Animated.View
+      <Pressable
         accessible={true}
         accessibilityRole="button"
-        onTouchStart={handlePressIn}
-        onTouchEnd={() => {
-          handlePressOut();
-          handlePress();
-        }}
-        onTouchCancel={handlePressOut}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        onPress={handlePress}
         style={[styles.button, currentVariant.container]}
       >
         {icon && (
@@ -104,7 +101,7 @@ export default function AnimatedButton({
         <Text style={[styles.text, currentVariant.text, textStyle]}>
           {title}
         </Text>
-      </Animated.View>
+      </Pressable>
     </Animated.View>
   );
 }
