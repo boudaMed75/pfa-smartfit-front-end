@@ -1,5 +1,4 @@
-import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { authApi } from '../../apiClient';
 import { 
   ActivityStatus, 
   WorkoutActivityResponseDTO, 
@@ -7,30 +6,12 @@ import {
   CardioActivityRequestDTO,
   PerformedExerciseRequestDTO,
   PerformedExerciseResponseDTO,
-  WorkoutSetRequestDTO
+  WorkoutSetRequestDTO,
+  WorkoutActivitySummaryDTO,
+  Page
 } from '../../../models/activity';
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
-const API_URL = `${BASE_URL}/api/v1/activities`;
-
-const api = axios.create({
-  baseURL: API_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-// Interceptor for JWT injection
-api.interceptors.request.use(
-  async (config) => {
-    const token = await AsyncStorage.getItem('accessToken');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+const PREFIX = '/api/v1/activities';
 
 /**
  * Service pour la gestion des activités sportives (Musculation et Cardio)
@@ -40,7 +21,7 @@ export const activityService = {
    * Créer une séance de musculation
    */
   createWeightlifting: async (request: WeightliftingActivityRequestDTO): Promise<WorkoutActivityResponseDTO> => {
-    const response = await api.post<WorkoutActivityResponseDTO>('/weightlifting', request);
+    const response = await authApi.post<WorkoutActivityResponseDTO>(`${PREFIX}/weightlifting`, request);
     return response.data;
   },
 
@@ -48,15 +29,17 @@ export const activityService = {
    * Créer une séance de cardio
    */
   createCardio: async (request: CardioActivityRequestDTO): Promise<WorkoutActivityResponseDTO> => {
-    const response = await api.post<WorkoutActivityResponseDTO>('/cardio', request);
+    const response = await authApi.post<WorkoutActivityResponseDTO>(`${PREFIX}/cardio`, request);
     return response.data;
   },
 
   /**
    * Récupérer toutes les activités du sportif
    */
-  getMyActivities: async (): Promise<WorkoutActivityResponseDTO[]> => {
-    const response = await api.get<WorkoutActivityResponseDTO[]>('');
+  getMyActivities: async (page: number = 0, size: number = 10): Promise<Page<WorkoutActivitySummaryDTO>> => {
+    const response = await authApi.get<Page<WorkoutActivitySummaryDTO>>(PREFIX, {
+      params: { page, size }
+    });
     return response.data;
   },
 
@@ -64,24 +47,26 @@ export const activityService = {
    * Récupérer une activité par son ID
    */
   getActivityById: async (id: number): Promise<WorkoutActivityResponseDTO> => {
-    const response = await api.get<WorkoutActivityResponseDTO>(`/${id}`);
+    const response = await authApi.get<WorkoutActivityResponseDTO>(`${PREFIX}/${id}`);
     return response.data;
   },
 
   /**
    * Filtrer par statut
    */
-  getByStatus: async (status: ActivityStatus): Promise<WorkoutActivityResponseDTO[]> => {
-    const response = await api.get<WorkoutActivityResponseDTO[]>(`/status/${status}`);
+  getByStatus: async (status: ActivityStatus, page: number = 0, size: number = 10): Promise<Page<WorkoutActivitySummaryDTO>> => {
+    const response = await authApi.get<Page<WorkoutActivitySummaryDTO>>(`${PREFIX}/status/${status}`, {
+      params: { page, size }
+    });
     return response.data;
   },
 
   /**
    * Filtrer par plage de dates
    */
-  getActivitiesBetween: async (from: string, to: string): Promise<WorkoutActivityResponseDTO[]> => {
-    const response = await api.get<WorkoutActivityResponseDTO[]>('/between', {
-      params: { from, to }
+  getActivitiesBetween: async (from: string, to: string, page: number = 0, size: number = 10): Promise<Page<WorkoutActivitySummaryDTO>> => {
+    const response = await authApi.get<Page<WorkoutActivitySummaryDTO>>(`${PREFIX}/between`, {
+      params: { from, to, page, size }
     });
     return response.data;
   },
@@ -90,7 +75,7 @@ export const activityService = {
    * Récupérer la dernière activité
    */
   getLatestActivity: async (): Promise<WorkoutActivityResponseDTO> => {
-    const response = await api.get<WorkoutActivityResponseDTO>('/latest');
+    const response = await authApi.get<WorkoutActivityResponseDTO>(`${PREFIX}/latest`);
     return response.data;
   },
 
@@ -98,7 +83,7 @@ export const activityService = {
    * Compter le nombre d'activités
    */
   countActivities: async (): Promise<number> => {
-    const response = await api.get<number>('/count');
+    const response = await authApi.get<number>(`${PREFIX}/count`);
     return response.data;
   },
 
@@ -106,7 +91,7 @@ export const activityService = {
    * Mettre à jour le statut
    */
   updateStatus: async (id: number, status: ActivityStatus): Promise<WorkoutActivityResponseDTO> => {
-    const response = await api.patch<WorkoutActivityResponseDTO>(`/${id}/status`, null, {
+    const response = await authApi.patch<WorkoutActivityResponseDTO>(`${PREFIX}/${id}/status`, null, {
       params: { status }
     });
     return response.data;
@@ -116,7 +101,7 @@ export const activityService = {
    * Mettre à jour une séance de musculation
    */
   updateWeightlifting: async (id: number, request: WeightliftingActivityRequestDTO): Promise<WorkoutActivityResponseDTO> => {
-    const response = await api.put<WorkoutActivityResponseDTO>(`/${id}/weightlifting`, request);
+    const response = await authApi.put<WorkoutActivityResponseDTO>(`${PREFIX}/${id}/weightlifting`, request);
     return response.data;
   },
 
@@ -124,7 +109,7 @@ export const activityService = {
    * Mettre à jour une séance de cardio
    */
   updateCardio: async (id: number, request: CardioActivityRequestDTO): Promise<WorkoutActivityResponseDTO> => {
-    const response = await api.put<WorkoutActivityResponseDTO>(`/${id}/cardio`, request);
+    const response = await authApi.put<WorkoutActivityResponseDTO>(`${PREFIX}/${id}/cardio`, request);
     return response.data;
   },
 
@@ -132,7 +117,7 @@ export const activityService = {
    * Ajouter un exercice à une séance
    */
   addExercise: async (id: number, request: PerformedExerciseRequestDTO): Promise<WorkoutActivityResponseDTO> => {
-    const response = await api.post<WorkoutActivityResponseDTO>(`/${id}/exercises`, request);
+    const response = await authApi.post<WorkoutActivityResponseDTO>(`${PREFIX}/${id}/exercises`, request);
     return response.data;
   },
 
@@ -140,7 +125,7 @@ export const activityService = {
    * Supprimer un exercice
    */
   removeExercise: async (id: number, exerciseId: number): Promise<WorkoutActivityResponseDTO> => {
-    const response = await api.delete<WorkoutActivityResponseDTO>(`/${id}/exercises/${exerciseId}`);
+    const response = await authApi.delete<WorkoutActivityResponseDTO>(`${PREFIX}/${id}/exercises/${exerciseId}`);
     return response.data;
   },
 
@@ -148,7 +133,7 @@ export const activityService = {
    * Ajouter une série à un exercice
    */
   addSet: async (id: number, exerciseId: number, request: WorkoutSetRequestDTO): Promise<PerformedExerciseResponseDTO> => {
-    const response = await api.post<PerformedExerciseResponseDTO>(`/${id}/exercises/${exerciseId}/sets`, request);
+    const response = await authApi.post<PerformedExerciseResponseDTO>(`${PREFIX}/${id}/exercises/${exerciseId}/sets`, request);
     return response.data;
   },
 
@@ -156,7 +141,7 @@ export const activityService = {
    * Supprimer une série
    */
   removeSet: async (id: number, exerciseId: number, setId: number): Promise<PerformedExerciseResponseDTO> => {
-    const response = await api.delete<PerformedExerciseResponseDTO>(`/${id}/exercises/${exerciseId}/sets/${setId}`);
+    const response = await authApi.delete<PerformedExerciseResponseDTO>(`${PREFIX}/${id}/exercises/${exerciseId}/sets/${setId}`);
     return response.data;
   },
 
@@ -164,6 +149,6 @@ export const activityService = {
    * Supprimer une activité
    */
   deleteActivity: async (id: number): Promise<void> => {
-    await api.delete(`/${id}`);
+    await authApi.delete(`${PREFIX}/${id}`);
   }
 };

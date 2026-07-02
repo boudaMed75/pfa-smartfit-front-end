@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Colors } from '@/constants/theme';
 import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
@@ -10,9 +10,15 @@ import { Poppins_500Medium } from '@expo-google-fonts/poppins/500Medium';
 import { Poppins_600SemiBold } from '@expo-google-fonts/poppins/600SemiBold';
 import { Poppins_700Bold } from '@expo-google-fonts/poppins/700Bold';
 import 'react-native-reanimated';
+import i18n from '../i18n';
 
-import { AuthProvider } from '@/context/auth';
+import { AuthProvider, useAuth } from '@/context/auth';
 import { ThemeProvider as AppThemeProvider, useTheme } from '@/context/theme';
+import NetworkModal from '@/components/NetworkModal';
+import { loadCustomApiUrl } from '@/api-service/networkConfig';
+
+// Fetch the custom API URL from AsyncStorage before components mount
+loadCustomApiUrl();
 
 // Empêche l'écran de démarrage de se cacher automatiquement
 SplashScreen.preventAutoHideAsync();
@@ -34,8 +40,20 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-function AppInner() {
+function AppInner({ loaded, error }: { loaded: boolean; error: Error | null }) {
   const { resolvedTheme } = useTheme();
+  const { isLoading } = useAuth();
+
+  useEffect(() => {
+    if ((loaded || error) && !isLoading) {
+      SplashScreen.hideAsync();
+    }
+  }, [loaded, error, isLoading]);
+
+  if (isLoading) {
+    return null;
+  }
+
   return (
     <>
       <Stack screenOptions={{ headerShown: false }}>
@@ -44,10 +62,11 @@ function AppInner() {
         <Stack.Screen name="login" />
         <Stack.Screen name="login1" />
         <Stack.Screen name="signup" />
-        <Stack.Screen name="(coach-tabs)" />
+        <Stack.Screen name="become-coach" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(coach)" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="role-selection" />
-        <Stack.Screen name="(tabs)" />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal', headerShown: true }} />
         <Stack.Screen name="history" />
         <Stack.Screen name="goals" />
@@ -60,8 +79,10 @@ function AppInner() {
         <Stack.Screen name="workout-player"  options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="workout-session" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="muscle-exercises" />
+        <Stack.Screen name="coach-onboarding" />
       </Stack>
       <StatusBar style={resolvedTheme === 'light' ? 'dark' : 'light'} />
+      <NetworkModal />
     </>
   );
 }
@@ -73,14 +94,21 @@ export default function RootLayout() {
     Poppins_600SemiBold,
     Poppins_700Bold,
   });
+  const [i18nLoaded, setI18nLoaded] = useState(i18n.isInitialized);
 
   useEffect(() => {
-    if (loaded || error) {
-      SplashScreen.hideAsync();
+    if (i18n.isInitialized) {
+      setI18nLoaded(true);
+      return;
     }
-  }, [loaded, error]);
+    const handleInit = () => setI18nLoaded(true);
+    i18n.on('initialized', handleInit);
+    return () => {
+      i18n.off('initialized', handleInit);
+    };
+  }, []);
 
-  if (!loaded && !error) {
+  if ((!loaded && !error) || !i18nLoaded) {
     return null;
   }
 
@@ -88,7 +116,7 @@ export default function RootLayout() {
     <ThemeProvider value={FitSphereTheme}>
       <AppThemeProvider>
         <AuthProvider>
-          <AppInner />
+          <AppInner loaded={loaded} error={error} />
         </AuthProvider>
       </AppThemeProvider>
     </ThemeProvider>

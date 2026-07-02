@@ -3,6 +3,7 @@ import { Fonts } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import {
   Dimensions,
@@ -34,6 +35,7 @@ export default function UnderstandStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
 
   const progressBarStyle = useAnimatedStyle(() => ({
     width: withTiming(`${(12 / 15) * 100}%`, { duration: 400 }),
@@ -74,18 +76,18 @@ export default function UnderstandStepScreen() {
         </Animated.View>
 
         <Animated.Text style={styles.title} entering={FadeInDown.delay(500).springify()}>
-          Understand <Text style={styles.highlightGreen}>your progress</Text>
+          {t('onboarding.understand.title')}
         </Animated.Text>
 
         <Animated.Text style={styles.subtitle} entering={FadeInDown.delay(600).springify()}>
-          When you log your training, you get a clear view of your progress and what you can improve.
+          {t('onboarding.understand.description')}
         </Animated.Text>
       </View>
 
       {/* Footer */}
       <View style={styles.footer}>
         <AnimatedTouchable onPress={handleContinue} style={styles.continueButton} delay={800}>
-          <Text style={styles.continueButtonText}>Continue</Text>
+          <Text style={styles.continueButtonText}>{t('onboarding.understand.continue')}</Text>
         </AnimatedTouchable>
       </View>
     </SafeAreaView>

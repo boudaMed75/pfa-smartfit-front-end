@@ -3,18 +3,61 @@ import { StyleSheet, View, Text, TouchableOpacity, Dimensions } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/theme';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
-import { Image } from 'expo-image';
-import { Fonts, Colors } from '@/constants/theme';
-import Animated, { FadeInDown, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { Fonts } from '@/constants/theme';
+import Animated, { FadeInDown, useAnimatedStyle, withTiming, withSpring, interpolateColor } from 'react-native-reanimated';
 import { onboardingStore } from '@/store/onboardingStore';
 
 const { width } = Dimensions.get('window');
 
+// Custom animated component for the gender card
+const GenderCard = ({ 
+  gender, 
+  iconName, 
+  label, 
+  isSelected, 
+  onSelect 
+}: { 
+  gender: 'male' | 'female', 
+  iconName: keyof typeof Ionicons.glyphMap, 
+  label: string, 
+  isSelected: boolean, 
+  onSelect: () => void 
+}) => {
+  const { colors } = useTheme();
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [
+        { scale: withSpring(isSelected ? 1.05 : 1, { damping: 15, stiffness: 200 }) }
+      ],
+      borderColor: withTiming(isSelected ? colors.primary : colors.border, { duration: 300 }),
+      backgroundColor: withTiming(isSelected ? `${colors.primary}15` : colors.card, { duration: 300 })
+    };
+  });
+
+  const iconColor = isSelected ? colors.primary : colors.textMuted;
+  const textColor = isSelected ? colors.primary : colors.textMuted;
+
+  return (
+    <TouchableOpacity activeOpacity={0.9} onPress={onSelect} style={{ width: '45%' }}>
+      <Animated.View style={[styles.card, animatedStyle]}>
+        <View style={[styles.iconWrapper, { backgroundColor: isSelected ? colors.primary : colors.backgroundSecondary }]}>
+          <Ionicons name={iconName} size={40} color={isSelected ? colors.primaryText : colors.textMuted} />
+        </View>
+        <Text style={[styles.cardLabel, { color: textColor, fontFamily: isSelected ? Fonts.bold : Fonts.semiBold }]}>
+          {label}
+        </Text>
+      </Animated.View>
+    </TouchableOpacity>
+  );
+};
+
 export default function GenderStepScreen() {
   const { colors } = useTheme();
-  const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
   const [selectedGender, setSelectedGender] = useState<'male' | 'female' | null>(null);
 
   const progressBarStyle = useAnimatedStyle(() => {
@@ -31,7 +74,7 @@ export default function GenderStepScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       
       {/* Header: Back Button & Progress Bar */}
       <View style={styles.header}>
@@ -40,71 +83,46 @@ export default function GenderStepScreen() {
         </TouchableOpacity>
         
         <View style={styles.progressContainer}>
-          <View style={styles.progressBarBg}>
-            <Animated.View style={[styles.progressBarFill, progressBarStyle]} />
+          <View style={[styles.progressBarBg, { backgroundColor: colors.border }]}>
+            <Animated.View style={[styles.progressBarFill, { backgroundColor: colors.primary }, progressBarStyle]} />
           </View>
         </View>
         
-        {/* Empty view for flex balancing */}
         <View style={{ width: 40 }} />
       </View>
 
       <Animated.View style={styles.content} entering={FadeInDown.delay(200).springify().damping(15)}>
-        <Text style={styles.title}>What's your gender?</Text>
-        <Text style={styles.subtitle}>This helps us personalize your experience</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{t('onboarding.gender.title')}</Text>
+        <Text style={[styles.subtitle, { color: colors.textMuted }]}>{t('onboarding.gender.subtitle')}</Text>
 
         <View style={styles.optionsContainer}>
-          {/* Male Option */}
-          <TouchableOpacity 
-            style={styles.optionCard} 
-            activeOpacity={0.8}
-            onPress={() => setSelectedGender('male')}
-          >
-            <View style={styles.imageContainer}>
-              <Image 
-                source={{ uri: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=400&auto=format&fit=crop' }} 
-                style={styles.genderImage} 
-                contentFit="contain"
-              />
-              {selectedGender !== 'male' && <View style={styles.darkOverlay} />}
-            </View>
-            <Text style={[
-              styles.optionLabel,
-              selectedGender === 'male' && styles.selectedOptionLabel
-            ]}>Male</Text>
-          </TouchableOpacity>
-
-          {/* Female Option */}
-          <TouchableOpacity 
-            style={styles.optionCard} 
-            activeOpacity={0.8}
-            onPress={() => setSelectedGender('female')}
-          >
-            <View style={styles.imageContainer}>
-              <Image 
-                source={{ uri: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?q=80&w=400&auto=format&fit=crop' }} 
-                style={styles.genderImage} 
-                contentFit="contain"
-              />
-              {selectedGender !== 'female' && <View style={styles.darkOverlay} />}
-            </View>
-            <Text style={[
-              styles.optionLabel,
-              selectedGender === 'female' && styles.selectedOptionLabel
-            ]}>Female</Text>
-          </TouchableOpacity>
+          <GenderCard 
+            gender="male"
+            iconName="male"
+            label={t('onboarding.gender.male')}
+            isSelected={selectedGender === 'male'}
+            onSelect={() => setSelectedGender('male')}
+          />
+          <GenderCard 
+            gender="female"
+            iconName="female"
+            label={t('onboarding.gender.female')}
+            isSelected={selectedGender === 'female'}
+            onSelect={() => setSelectedGender('female')}
+          />
         </View>
       </Animated.View>
 
       {/* Footer: Continue Button */}
       <View style={styles.footer}>
         <TouchableOpacity 
-          style={[styles.continueButton, !selectedGender && styles.continueButtonDisabled]}
+          style={[styles.continueButton, { backgroundColor: selectedGender ? colors.primary : colors.border }]}
           disabled={!selectedGender}
           onPress={handleContinue}
+          activeOpacity={0.8}
         >
-          <Text style={[styles.continueButtonText, !selectedGender && styles.continueButtonTextDisabled]}>
-            Continue
+          <Text style={[styles.continueButtonText, { color: selectedGender ? colors.primaryText : colors.textSecondary }]}>
+            {t('onboarding.gender.continue')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -113,10 +131,9 @@ export default function GenderStepScreen() {
   );
 }
 
-const makeStyles = (colors: any) => StyleSheet.create({
+const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -137,89 +154,76 @@ const makeStyles = (colors: any) => StyleSheet.create({
   },
   progressBarBg: {
     height: 4,
-    backgroundColor: colors.border,
     borderRadius: 2,
     width: '100%',
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: colors.primary,
     borderRadius: 2,
   },
   content: {
     flex: 1,
     paddingHorizontal: 20,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
-    color: colors.text,
     fontSize: 28,
     fontFamily: Fonts.bold,
     textAlign: 'center',
     marginBottom: 10,
   },
   subtitle: {
-    color: colors.textMuted,
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: Fonts.regular,
     textAlign: 'center',
     marginBottom: 60,
   },
   optionsContainer: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 30,
+    justifyContent: 'space-between',
     width: '100%',
+    paddingHorizontal: 10,
   },
-  optionCard: {
+  card: {
     alignItems: 'center',
-    width: width * 0.4,
+    justifyContent: 'center',
+    paddingVertical: 40,
+    borderRadius: 24,
+    borderWidth: 2,
   },
-  imageContainer: {
-    width: '100%',
-    height: 350,
-    borderRadius: 20,
-    overflow: 'hidden',
-    position: 'relative',
-    marginBottom: 15,
+  iconWrapper: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
   },
-  genderImage: {
-    width: '100%',
-    height: '100%',
-  },
-  darkOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-  },
-  optionLabel: {
-    color: colors.textMuted,
-    fontSize: 16,
-    fontFamily: Fonts.semiBold,
-  },
-  selectedOptionLabel: {
-    color: colors.primary,
+  cardLabel: {
+    fontSize: 18,
   },
   footer: {
     paddingHorizontal: 20,
     paddingBottom: 20,
   },
   continueButton: {
-    backgroundColor: colors.primary,
     width: '100%',
     paddingVertical: 18,
     borderRadius: 30,
     alignItems: 'center',
-  },
-  continueButtonDisabled: {
-    backgroundColor: colors.border,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 5,
   },
   continueButtonText: {
-    color: colors.primaryText,
     fontSize: 16,
     fontFamily: Fonts.bold,
-  },
-  continueButtonTextDisabled: {
-    color: colors.textSecondary,
   },
 });

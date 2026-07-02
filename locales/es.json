@@ -1,0 +1,581 @@
+{
+  "welcome": {
+    "tagline": "¡Levanta más.\nHazte más fuerte!",
+    "subtitle": "Tu compañero de fitness con IA",
+    "getStarted": "COMENZAR",
+    "hasAccount": "Ya tengo una cuenta",
+    "becomeCoach": "Convertirse en entrenador",
+    "devSettings": "Ajustes de desarrollador",
+    "devSubtitle": "Anular URL de la API",
+    "devPlaceholder": "ej. http://192.168.1.10:9000",
+    "devCancel": "Cancelar",
+    "devSave": "Guardar y recargar"
+  },
+  "onboarding": {
+    "gender": {
+      "title": "¿Cuál es tu sexo?",
+      "subtitle": "Esto nos ayuda a personalizar tu programa",
+      "male": "Hombre",
+      "female": "Mujer",
+      "continue": "Continuar"
+    },
+    "weight": {
+      "title": "¿Cuánto pesas?",
+      "metric": "Sistema métrico",
+      "imperial": "Sistema imperial",
+      "continue": "Continuar"
+    },
+    "experience": {
+      "title": "¿Qué experiencia tienes con el levantamiento?",
+      "beginner": "Soy nuevo en el levantamiento",
+      "fewMonths": "He entrenado algunos meses",
+      "oneYear": "He entrenado un año",
+      "years": "He entrenado por años",
+      "competitor": "Soy competidor",
+      "continue": "Continuar"
+    },
+    "goals": {
+      "title": "¿Cuáles son tus objetivos?",
+      "subtitle": "Selecciona tantos objetivos como quieras.",
+      "muscle": "Ganar músculo",
+      "strength": "Ganar fuerza",
+      "loseWeight": "Perder peso",
+      "health": "Bases y Salud",
+      "fitness": "Condición física",
+      "performance": "Rendimiento deportivo",
+      "continue": "Continuar"
+    },
+    "reason": {
+      "title": "¿Por qué registras\ntus entrenamientos?",
+      "subtitle": "Selecciona los que quieras.",
+      "progress": "Para seguir mi progreso",
+      "motivation": "Para mantenerme motivado",
+      "structure": "Para tener una estructura clara",
+      "goals": "Para alcanzar mis metas",
+      "recovery": "Para entender mi recuperación",
+      "other": "Otro",
+      "continue": "Continuar"
+    },
+    "frequency": {
+      "title": "¿Cuántos días a la semana\nquieres entrenar?",
+      "subtitle": "Siempre puedes cambiarlo después",
+      "1": "1 día a la semana",
+      "2": "2 días a la semana",
+      "3": "3 días a la semana",
+      "4": "4 días a la semana",
+      "5": "5 días a la semana",
+      "6": "6 días a la semana",
+      "7": "7 días a la semana",
+      "1_sub": "Bien",
+      "2_sub": "Prometedor",
+      "3_sub": "Recomendado",
+      "4_sub": "Recomendado",
+      "5_sub": "Recomendado",
+      "6_sub": "Impresionante",
+      "7_sub": "Imparable",
+      "continue": "Continuar"
+    },
+    "duration": {
+      "title": "¿Cuánto tiempo puedes comprometerte?",
+      "oneYear": "Al menos un año",
+      "threeMonths": "Al menos 3 meses",
+      "oneMonth": "Al menos un mes",
+      "continue": "Continuar"
+    },
+    "commitment": {
+      "yearText": "Un compromiso de un año\nconstruye resultados duraderos.",
+      "monthText": "Un compromiso de un mes es\nun excelente punto de partida.",
+      "threeMonthText": "Un compromiso de 3 meses\nconstruye sólidos progresos.",
+      "year": "1",
+      "month": "1",
+      "three": "3",
+      "yearUnit": "año",
+      "monthUnit": "mes",
+      "threeUnit": "meses",
+      "weeks": "Algunas\nsemanas",
+      "progress": "Tu progreso",
+      "commit": "Me comprometo"
+    },
+    "equipment": {
+      "title": "¿Qué equipo tienes?",
+      "subtitle": "Puedes cambiarlo después",
+      "fullGym": "Gimnasio completo",
+      "barbells": "Barras",
+      "dumbbells": "Mancuernas",
+      "kettlebells": "Kettlebells",
+      "machines": "Máquinas",
+      "none": "Ninguno de los anteriores",
+      "continue": "Continuar"
+    },
+    "focus": {
+      "title": "Elige tus áreas de enfoque",
+      "subtitle": "Selecciona un área para destacar",
+      "back": "Espalda",
+      "arms": "Brazos",
+      "shoulders": "Hombros",
+      "abs": "Abdominales",
+      "chest": "Pecho",
+      "legs": "Piernas",
+      "glutes": "Glúteos",
+      "fullBody": "Cuerpo completo",
+      "continue": "Continuar"
+    },
+    "first": {
+      "title": "Empecemos con tu nombre",
+      "placeholder": "Nombre",
+      "continue": "Continuar"
+    },
+    "last": {
+      "title": "Ahora, tu apellido",
+      "placeholder": "Apellido",
+      "continue": "Continuar"
+    },
+    "dob": {
+      "title": "¿Cuándo naciste?",
+      "subtitle": "Usa el formato DD/MM/AAAA",
+      "placeholder": "DD/MM/AAAA",
+      "continue": "Continuar"
+    },
+    "email": {
+      "title": "¿Cuál es tu email?",
+      "placeholder": "Email",
+      "invalidTitle": "Email inválido",
+      "invalidMsg": "Por favor ingresa un email válido.",
+      "continue": "Continuar"
+    },
+    "password": {
+      "title": "Crea una contraseña",
+      "placeholder": "Contraseña",
+      "confirmPlaceholder": "Confirmar contraseña",
+      "mismatchTitle": "Las contraseñas no coinciden",
+      "mismatchMsg": "Asegúrate de que las contraseñas coincidan.",
+      "weakTitle": "Contraseña débil",
+      "weakMsg": "La contraseña debe tener al menos 6 caracteres.",
+      "signup": "Registrarse"
+    },
+    "signup": {
+      "title": "Crear una cuenta",
+      "subtitle": "Guarda tus entrenamientos, progreso, ajustes y más.",
+      "google": "Continuar con Google",
+      "or": "o",
+      "email": "Continuar con Email",
+      "terms": "Al continuar, aceptas los Términos de Servicio de FitSphere.",
+      "privacy": "Política de privacidad",
+      "tos": "Términos de servicio"
+    },
+    "source": {
+      "title": "¿Cómo conociste FitSphere?",
+      "facebook": "Facebook/Instagram",
+      "friends": "Amigos/familia",
+      "tiktok": "Tiktok",
+      "google": "Búsqueda de Google",
+      "news": "Noticias/artículo/blog",
+      "appStore": "App store",
+      "other": "Otro",
+      "continue": "Continuar"
+    },
+    "push": {
+      "title": "Sabe siempre cuándo\nesforzarte al máximo",
+      "highlighted": "esforzarte al máximo",
+      "subtitle1": "Planifica tus entrenamientos y mantente en el camino.",
+      "subtitle2": "Mira tu último peso para saber cuándo es hora de esforzarte más.",
+      "subtitle3": "Sigue tu progreso y encuentra el equilibrio entre esfuerzo y recuperación.",
+      "continue": "Continuar"
+    },
+    "proof": {
+      "title": "¡Estás en el lugar correcto!",
+      "logged": "FitSphere ha registrado más de\n",
+      "sets": "20 millones de series",
+      "description": "En FitSphere, todo se trata de ayudarte a mantenerte constante, establecer récords personales y ver progresos reales.",
+      "streak": "RACHA",
+      "streakVal": "50",
+      "pr": "RP",
+      "prVal": "225",
+      "prUnit": "kg",
+      "continue": "Continuar"
+    },
+    "ratings": {
+      "over": "Más de ",
+      "count": "20 000",
+      "stars": "valoraciones de 5 estrellas",
+      "review": "¡LA MEJOR APP DE ENTRENO! Programas para cada grupo muscular, registro claro de pesos y repeticiones, y temporizador de descanso. 10 de 10.",
+      "author": "— Andres",
+      "continue": "Continuar"
+    },
+    "understand": {
+      "title": "Entiende tu progreso",
+      "description": "Cuando registras tu entrenamiento, obtienes una visión clara de tu progreso y lo que puedes mejorar.",
+      "continue": "Continuar"
+    },
+    "loading": {
+      "error": "Algo salió mal durante el registro.",
+      "personalizing": "Personalizando tu experiencia...",
+      "review1": "Me encanta esta app✨ Me mantiene yendo al gimnasio. UI limpia, programas sólidos, y veo mi progreso. Gran fan.",
+      "stars1": "★★★★★",
+      "rating1": "4,8/5",
+      "count1": "Más de 20k valoraciones 5 estrellas",
+      "failed": "Registro fallido",
+      "retry": "Reintentar",
+      "backSignup": "Volver al registro",
+      "success": "¡Todo listo!",
+      "review2": "Mejor app ★★★★★ Dos años usando FitSphere, es mi aplicación de referencia para cada sesión 😍😍😍",
+      "stars2": "★★★★★",
+      "rating2": "4,8/5",
+      "count2": "Más de 20k valoraciones 5 estrellas",
+      "continue": "Continuar"
+    }
+  },
+  "tabs": {
+    "home": "Inicio",
+    "exploreTitle": "Explorar",
+    "workoutTitle": "Entrenar",
+    "progress": "Progreso",
+    "you": "Tú",
+    "index": {
+      "coachAccess": "Acceder al espacio de Coaching"
+    },
+    "activity": {
+      "overview": "Resumen",
+      "exercises": "Ejercicios",
+      "measures": "Medidas",
+      "photos": "Fotos",
+      "comingSoon": "Esta sección estará disponible pronto. ¡Mantente atento!"
+    },
+    "chat": {
+      "coachName": "Coach IA",
+      "online": "En línea",
+      "pin": "Fijar",
+      "mute": "Silenciar",
+      "clearHistory": "Borrar historial",
+      "delete": "Eliminar",
+      "placeholder": "Escribe tu mensaje...",
+      "pinAlert": "La conversación se ha fijado al inicio.",
+      "muteAlert": "Las notificaciones de esta conversación están desactivadas.",
+      "clearTitle": "Borrar historial",
+      "clearMessage": "¿Estás seguro de eliminar todos los mensajes de esta conversación?",
+      "cancel": "Cancelar",
+      "clear": "Borrar",
+      "deleteTitle": "Eliminar conversación",
+      "deleteMessage": "Esta acción es irreversible. ¿Confirmar?"
+    },
+    "explore": {
+      "title": "Explorar",
+      "searchProgram": "Buscar un programa...",
+      "searchExercise": "Buscar un ejercicio...",
+      "searchCoach": "Buscar un entrenador...",
+      "programs": "Programas",
+      "exercises": "Ejercicios",
+      "coaches": "Entrenadores",
+      "popular": "Programas Populares",
+      "new": "Novedades",
+      "seeAll": "Ver todo",
+      "loading": "Cargando...",
+      "muscleGroups": "Grupos Musculares",
+      "coachesRecommended": "Entrenadores Recomendados",
+      "weeks": "Semanas",
+      "nA": "N/D",
+      "by": "Por"
+    },
+    "nutrition": {
+      "title": "Programa de Nutrición",
+      "macros": "Macronutrientes",
+      "totalDay": "Total del día",
+      "totalKcal": "1 650 kcal",
+      "coachAdvice": "Consejos Nutricionales del Coach",
+      "monday": "Lunes",
+      "tuesday": "Martes",
+      "wednesday": "Miércoles",
+      "thursday": "Jueves",
+      "breakfast": "Desayuno",
+      "lunch": "Almuerzo",
+      "dinner": "Cena",
+      "protein": "Proteínas",
+      "carbs": "Carbohidratos",
+      "fats": "Grasas"
+    },
+    "profile": {
+      "workoutHistory": "Historial de entrenos",
+      "workoutsSub": "0 entrenamientos",
+      "statistics": "Estadísticas",
+      "last3Months": "Últimos 3 meses: 0min",
+      "goals": "Objetivos",
+      "goalsSub": "Sigue tus metas",
+      "notifications": "Notificaciones",
+      "notificationsSub": "3 nuevas",
+      "registrations": "Mis Inscripciones",
+      "registrationsSub": "Programas unidos",
+      "workoutsStat": "Entrenos",
+      "followers": "Seguidores",
+      "following": "Siguiendo",
+      "editProfile": "Editar perfil",
+      "shareProfile": "Compartir perfil",
+      "thisWeek": "Esta semana",
+      "duration": "Duración",
+      "volume": "Volumen",
+      "workouts": "Sesiones",
+      "upgrade": "Actualizar a Premium",
+      "logout": "Cerrar sesión",
+      "userPlaceholder": "Usuario",
+      "dayMon": "Lun",
+      "dayTue": "Mar",
+      "dayWed": "Mié",
+      "dayThu": "Jue",
+      "dayFri": "Vie",
+      "daySat": "Sáb",
+      "daySun": "Dom",
+      "sessions": "sesiones"
+    },
+    "workout": {
+      "workoutNow": "Entrenar ahora",
+      "library": "Biblioteca",
+      "startNew": "Nuevo entrenamiento",
+      "logWithoutPlan": "Sin un plan",
+      "suggested": "Entrenos Sugeridos",
+      "findPlans": "Buscar Planes",
+      "browsePlans": "Explora nuestros planes seleccionados",
+      "createPlan": "Crear Plan",
+      "designPlan": "Diseña tu propio plan",
+      "aiTracking": "Seguimiento IA en tiempo real",
+      "aiSubtitle": "Activa la cámara para seguimiento de pose",
+      "exerciseLibrary": "Biblioteca de Ejercicios",
+      "exploreExercises": "Explora cientos de ejercicios",
+      "favorites": "Favoritos",
+      "favoritesSub": "Tus ejercicios favoritos",
+      "history": "Historial",
+      "historySub": "Tus sesiones pasadas",
+      "start": "Comenzar"
+    }
+  },
+  "languages": {
+    "en": "Inglés",
+    "fr": "Francés",
+    "ar": "Árabe",
+    "es": "Español",
+    "de": "Alemán",
+    "title": "Idioma",
+    "changeLanguage": "Cambiar idioma"
+  },
+  "settings": {
+    "title": "Ajustes"
+  },
+  "home": {
+    "headerTitle": "Inicio",
+    "weeklySummary": "Tu resumen semanal",
+    "seeMore": "Ver más",
+    "workouts": "Entrenos",
+    "duration": "Duración",
+    "volume": "Volumen",
+    "friendsTitle": "¡El doble de ganancias, el doble de diversión!",
+    "addFriends": "AÑADIR AMIGOS",
+    "myActivities": "Mis Actividades",
+    "loadMore": "Cargar más actividades",
+    "error": "No se pudieron cargar las actividades.",
+    "emptyTitle": "No se encontraron actividades",
+    "emptySubtitle": "Comienza tu primer entrenamiento para verlo aquí.",
+    "me": "Yo",
+    "justNow": "Ahora mismo",
+    "hoursAgo": "hace {{hours}}h",
+    "yesterday": "Ayer",
+    "durationHours": "{{hours}}h {{minutes}}min",
+    "durationMinutes": "{{minutes}}min",
+    "startNewWorkout": "Nuevo entrenamiento"
+  },
+  "auth": {
+    "login": {
+      "title": "Inicia sesión en tu cuenta FitSphere",
+      "emailPlaceholder": "Correo electrónico",
+      "passwordPlaceholder": "Contraseña",
+      "logIn": "Iniciar sesión",
+      "loggingIn": "Iniciando sesión...",
+      "forgotPassword": "¿Olvidaste tu contraseña?",
+      "or": "o",
+      "continueWithGoogle": "Continuar con Google",
+      "noAccount": "¿No tienes cuenta?",
+      "signUp": "Registrarse",
+      "errorTitle": "Error",
+      "errorFillFields": "Por favor completa todos los campos",
+      "errorInvalidCredentials": "Correo o contraseña incorrectos.",
+      "errorConnection": "Error de conexión"
+    }
+  },
+  "profile": {
+    "addFriends": {
+      "title": "Añadir amigos",
+      "searchPlaceholder": "Buscar por nombre o usuario...",
+      "empty": "No se encontraron usuarios"
+    },
+    "userProfile": {
+      "title": "Perfil",
+      "workouts": "Entrenamientos",
+      "followers": "Seguidores",
+      "following": "Siguiendo",
+      "follow": "Seguir",
+      "message": "Mensaje",
+      "recentActivity": "Actividad reciente",
+      "noActivity": "Sin actividad reciente"
+    },
+    "settings": {
+      "becomeCoach": "Convertirse en coach",
+      "becomeCoachDesc": "Únete a nuestro equipo",
+      "coachRequest": "Seguimiento de mi solicitud de coach",
+      "coachRequestStatus": "En proceso",
+      "strava": "Strava",
+      "healthConnect": "Health Connect",
+      "googleFit": "Google Fit",
+      "samsungHealth": "Samsung Health",
+      "testStrava": "Probar API Strava",
+      "monthActivities": "Actividades del mes",
+      "rateUs": "Califícanos",
+      "merch": "Tienda",
+      "reddit": "Reddit",
+      "redditValue": "r/Lyfta_App",
+      "whatsapp": "WhatsApp",
+      "whatsappValue": "The Lyfta Hub",
+      "stravaClub": "Strava",
+      "stravaClubValue": "Lyfta Lifting Club"
+    }
+  },
+  "coach": {
+    "drawer": {
+      "title": "Espacio Coach",
+      "sectionCoaching": "COACHING",
+      "dashboard": "Panel",
+      "agenda": "Agenda y Sesiones",
+      "sectionManagement": "GESTIÓN",
+      "clients": "Clientes",
+      "programs": "Programas",
+      "exercises": "Ejercicios",
+      "nutrition": "Nutrición",
+      "sectionBusiness": "NEGOCIO",
+      "revenue": "Ingresos y Estadísticas",
+      "sectionGeneral": "GENERAL",
+      "settings": "Ajustes",
+      "sportMode": "Modo Deportivo",
+      "logout": "Cerrar sesión"
+    },
+    "placeholder": {
+      "comingSoon": "Próximamente",
+      "description": "La herramienta \"{{title}}\" está en desarrollo para ofrecerte la mejor experiencia de coaching.",
+      "backToDashboard": "Volver al Panel",
+      "agenda": "Agenda y Sesiones",
+      "programs": "Creador de Programas",
+      "library": "Biblioteca de Ejercicios",
+      "nutrition": "Planes Nutricionales",
+      "analytics": "Ingresos y Estadísticas",
+      "profile": "Mi Perfil Pro",
+      "settings": "Ajustes",
+      "default": "Funcionalidad"
+    },
+    "tabs": {
+      "home": "Inicio",
+      "clients": "Clientes",
+      "feedback": "Feedback",
+      "programs": "Programas"
+    },
+    "dashboard": {
+      "greeting": "Hola, Coach",
+      "stats": {
+        "activeClients": "Clientes activos",
+        "sessionsPerWeek": "Sesiones/sem.",
+        "successRate": "Tasa de éxito",
+        "monthlyRevenue": "Ingresos / mes"
+      },
+      "status": {
+        "done": "Completada",
+        "inProgress": "En curso",
+        "upcoming": "Próxima"
+      },
+      "chart": {
+        "title": "Compromiso del Cliente",
+        "assiduite": "Asistencia",
+        "reussite": "Éxito",
+        "retention": "Retención"
+      },
+      "sessionsTitle": "Sesiones del día",
+      "seeAll": "Ver todo",
+      "quickAccess": "Acceso rápido",
+      "alertsTitle": "Alertas",
+      "newAlerts": "nuevas",
+      "quickActions": {
+        "clients": "Clientes",
+        "programs": "Programas",
+        "messages": "Mensajes",
+        "nutrition": "Nutrición",
+        "library": "Biblio."
+      },
+      "sessionTypes": {
+        "musculation": "Musculación",
+        "cardio": "Cardio",
+        "force": "Fuerza",
+        "hiit": "HIIT"
+      }
+    },
+    "clients": {
+      "title": "Mis Clientes",
+      "subtitle": "Seguimiento y programas personalizados",
+      "total": "Total",
+      "inProgress": "En progreso",
+      "toContact": "Contactar",
+      "searchPlaceholder": "Buscar un cliente...",
+      "filters": {
+        "all": "Todos",
+        "inProgress": "En progreso",
+        "toContact": "Contactar",
+        "goalReached": "Objetivo alcanzado"
+      },
+      "progressLabel": "Progreso general",
+      "actions": {
+        "program": "Programa",
+        "progress": "Progreso",
+        "message": "Mensaje"
+      },
+      "empty": "No se encontraron clientes"
+    },
+    "feedback": {
+      "title": "Mensajes Coach",
+      "subtitle": "Feedback y opiniones de clientes",
+      "searchPlaceholder": "Buscar un cliente...",
+      "filters": {
+        "all": "Todos",
+        "unread": "No leídos",
+        "pinned": "Fijados",
+        "online": "En línea"
+      },
+      "pinned": "Fijados",
+      "allMessages": "Todos los mensajes",
+      "loading": "Cargando mensajes...",
+      "error": "No se pudieron cargar los mensajes.",
+      "errorTitle": "Error",
+      "retry": "Reintentar",
+      "empty": "No se encontraron mensajes",
+      "emptySearch": "Prueba con otro filtro o término de búsqueda.",
+      "emptyNoMessages": "Aún no tienes mensajes de clientes."
+    },
+    "programs": {
+      "title": "Mis Programas",
+      "subtitle": "Gestiona tus planes de entrenamiento",
+      "statPrograms": "Programas",
+      "statActiveClients": "Clientes activos",
+      "statAvgRating": "Valoración media",
+      "searchPlaceholder": "Buscar un programa...",
+      "filters": {
+        "all": "Todos",
+        "musculation": "Musculación",
+        "cardio": "Cardio",
+        "nutrition": "Nutrición"
+      },
+      "error": "No se pudieron cargar los programas.",
+      "loading": "Cargando programas...",
+      "retry": "Reintentar",
+      "empty": "No se encontraron programas",
+      "level": {
+        "beginner": "Principiante",
+        "intermediate": "Intermedio",
+        "advanced": "Avanzado"
+      },
+      "weeks": "sem.",
+      "activeClients": "activos",
+      "sessions": "sesiones"
+    }
+  }
+}

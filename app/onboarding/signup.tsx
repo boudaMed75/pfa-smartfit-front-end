@@ -3,6 +3,7 @@ import { Fonts } from '@/constants/theme';
 import { FontAwesome, Ionicons } from '@expo/vector-icons';
 import * as Google from 'expo-auth-session/providers/google';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import * as WebBrowser from 'expo-web-browser';
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -25,10 +26,11 @@ export default function SignupScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
 
   // Configuration du hook Google Auth
   const [request, response, promptAsync] = Google.useAuthRequest({
-    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID,
+    androidClientId: '828721106306-6bhgkp315heoot888ps5jfhvl9s92njl.apps.googleusercontent.com',
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID,
     webClientId: process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID,
   });
@@ -68,8 +70,8 @@ export default function SignupScreen() {
       <View style={styles.content}>
 
         <Animated.View style={styles.titleContainer} entering={FadeInDown.delay(300).springify()}>
-          <Text style={styles.title}>Create an account</Text>
-          <Text style={styles.subtitle}>Save your workouts, progress, settings, and more.</Text>
+          <Text style={styles.title}>{t('onboarding.signup.title')}</Text>
+          <Text style={styles.subtitle}>{t('onboarding.signup.subtitle')}</Text>
         </Animated.View>
 
         <View style={styles.buttonsContainer}>
@@ -78,17 +80,17 @@ export default function SignupScreen() {
             <View style={styles.googleIconContainer}>
               <FontAwesome name="google" size={20} color="#DB4437" />
             </View>
-            <Text style={styles.googleButtonText}>Continue with Google</Text>
+            <Text style={styles.googleButtonText}>{t('onboarding.signup.google')}</Text>
           </AnimatedTouchable>
 
           <Animated.View style={styles.dividerContainer} entering={FadeInDown.delay(500).springify()}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
+            <Text style={styles.dividerText}>{t('onboarding.signup.or')}</Text>
             <View style={styles.dividerLine} />
           </Animated.View>
 
           <AnimatedTouchable style={styles.emailButton} onPress={handleContinueWithEmail} delay={600}>
-            <Text style={styles.emailButtonText}>Continue with Email</Text>
+            <Text style={styles.emailButtonText}>{t('onboarding.signup.email')}</Text>
           </AnimatedTouchable>
 
         </View>
@@ -97,8 +99,8 @@ export default function SignupScreen() {
 
       <Animated.View style={styles.footer} entering={FadeIn.delay(800)}>
         <Text style={styles.termsText}>
-          By continuing, you agree to FitSphere's Terms of Service.{'\n'}
-          <Text style={styles.linkText}>Privacy Policy</Text> and <Text style={styles.linkText}>Terms of Service</Text>
+          {t('onboarding.signup.terms')}{'\n'}
+          <Text style={styles.linkText}>{t('onboarding.signup.privacy')}</Text> and <Text style={styles.linkText}>{t('onboarding.signup.tos')}</Text>
         </Text>
       </Animated.View>
 

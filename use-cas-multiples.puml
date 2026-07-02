@@ -1,0 +1,81 @@
+' ==========================================
+' DIAGRAMME 1 : Espace Sportif (App Principale)
+' ==========================================
+@startuml
+left to right direction
+actor "Sportif" as S
+
+package "Domaine : Entraînement & Suivi (tabs)" {
+  usecase "Consulter le Dashboard" as UC1
+  usecase "Chercher un coach / programme" as UC2
+  usecase "Lancer une séance (Workout)" as UC3
+  usecase "Suivre sa nutrition" as UC4
+  usecase "Voir l'historique d'activité" as UC5
+  usecase "Discuter avec un Coach (Chat)" as UC6
+}
+
+S --> UC1
+S --> UC2
+S --> UC3
+S --> UC4
+S --> UC5
+S --> UC6
+
+' Includes & Extends
+usecase "Détection de posture (IA)" as UC3_1
+usecase "Suivi GPS (Outdoor)" as UC3_2
+UC3 <.. UC3_1 : <<extend>>
+UC3 <.. UC3_2 : <<extend>>
+@enduml
+
+' ==========================================
+' DIAGRAMME 2 : Espace Coach (Professionnel)
+' ==========================================
+@startuml
+left to right direction
+actor "Coach" as C
+
+package "Domaine : Gestion Coach (coach)" {
+  usecase "Consulter les Analytics" as UC1
+  usecase "Gérer son Agenda" as UC2
+  usecase "Gérer les Clients (Sportifs)" as UC3
+  usecase "Créer des Programmes" as UC4
+  usecase "Créer des Exercices" as UC5
+  usecase "Discuter avec ses clients" as UC6
+}
+
+C --> UC1
+C --> UC2
+C --> UC3
+C --> UC4
+C --> UC5
+C --> UC6
+
+' Includes & Extends
+usecase "Suivre les progrès du client" as UC3_1
+UC3 ..> UC3_1 : <<include>>
+@enduml
+
+' ==========================================
+' DIAGRAMME 3 : Authentification & Onboarding
+' ==========================================
+@startuml
+left to right direction
+actor "Visiteur" as V
+actor "Utilisateur" as U
+
+package "Domaine : Sécurité & Profil" {
+  usecase "S'inscrire" as UC1
+  usecase "Se connecter" as UC2
+  usecase "Réinitialiser mot de passe" as UC3
+  usecase "Configurer son profil (Onboarding)" as UC4
+  usecase "Saisir ses mensurations/objectifs" as UC5
+}
+
+V --> UC1
+V --> UC2
+UC2 <.. UC3 : <<extend>>
+
+U --> UC4
+UC4 ..> UC5 : <<include>>
+@enduml

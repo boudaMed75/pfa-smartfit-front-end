@@ -1,44 +1,90 @@
-import { globalStyles } from '@/constants/globalStyles';
-import { Fonts } from '@/constants/theme';
+import React, { useState } from 'react';
+import { Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import Animated, {
   FadeIn,
   FadeInDown,
-  ZoomIn,
   useAnimatedStyle,
-  useSharedValue,
   withTiming,
+  withSpring,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/context/theme';
 import { onboardingStore } from '@/store/onboardingStore';
 
 const { width } = Dimensions.get('window');
 
 const GOALS = [
-  { id: 'muscle', label: 'Build Muscle', icon: 'barbell-outline', bgColor: '#FADBD8', iconColor: '#000000' },
-  { id: 'strength', label: 'Gain Strength', icon: 'fitness-outline', bgColor: '#D1F2EB', iconColor: '#000000' },
-  { id: 'weight', label: 'Lose Weight', icon: 'nutrition-outline', bgColor: '#D4EFDF', iconColor: '#000000' },
-  { id: 'fundamentals', label: 'Fundamentals', icon: 'accessibility-outline', bgColor: '#FDEBD0', iconColor: '#000000' },
-  { id: 'conditioning', label: 'Conditioning', icon: 'walk-outline', bgColor: '#E8DAEF', iconColor: '#000000' },
-  { id: 'sport', label: 'Sport', icon: 'football-outline', bgColor: '#FCF3CF', iconColor: '#000000' },
+  { id: 'muscle', key: 'muscle', icon: 'barbell-outline', bgColor: '#FADBD8', iconColor: '#000000' },
+  { id: 'strength', key: 'strength', icon: 'fitness-outline', bgColor: '#D1F2EB', iconColor: '#000000' },
+  { id: 'weight', key: 'weight', icon: 'nutrition-outline', bgColor: '#D4EFDF', iconColor: '#000000' },
+  { id: 'fundamentals', key: 'fundamentals', icon: 'accessibility-outline', bgColor: '#FDEBD0', iconColor: '#000000' },
+  { id: 'conditioning', key: 'conditioning', icon: 'walk-outline', bgColor: '#E8DAEF', iconColor: '#000000' },
+  { id: 'sport', key: 'sport', icon: 'football-outline', bgColor: '#FCF3CF', iconColor: '#000000' },
 ];
 
-const AnimatedTouchable = ({ onPress, style, children, delay = 0, disabled = false }: any) => (
-  <Animated.View entering={FadeIn.delay(delay).duration(300)}>
-    <TouchableOpacity onPress={onPress} style={style} activeOpacity={0.8} disabled={disabled}>
-      {children}
-    </TouchableOpacity>
-  </Animated.View>
-);
+const GoalCard = ({
+  goal,
+  isSelected,
+  onPress,
+  delay,
+  styles
+}: {
+  goal: typeof GOALS[0],
+  isSelected: boolean,
+  onPress: () => void,
+  delay: number,
+  styles: any
+}) => {
+  const { colors } = useTheme();
+  const { t } = useTranslation();
+
+  const animatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [
+        { scale: withSpring(isSelected ? 1.05 : 1, { damping: 15, stiffness: 200 }) }
+      ],
+      borderColor: withTiming(isSelected ? colors.primary : 'transparent', { duration: 300 }),
+      backgroundColor: withTiming(isSelected ? `${colors.primary}15` : colors.card, { duration: 300 })
+    };
+  });
+
+  return (
+    <Animated.View style={styles.goalCardWrapper} entering={FadeInDown.delay(delay).duration(400)}>
+      <TouchableOpacity activeOpacity={0.9} onPress={onPress}>
+        <Animated.View style={[styles.goalCard, animatedStyle]}>
+          <View
+            style={[
+              styles.iconCircle,
+              { backgroundColor: goal.bgColor },
+              isSelected && { borderColor: colors.primary, borderWidth: 2 },
+            ]}
+          >
+            <Ionicons name={goal.icon as any} size={32} color={goal.iconColor} />
+          </View>
+          <Text style={[styles.goalLabel, { color: isSelected ? colors.primary : colors.textMuted }]}>
+            {t(`onboarding.goals.${goal.key}`)}
+          </Text>
+          {isSelected && (
+            <View style={styles.checkOverlay}>
+              <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
+            </View>
+          )}
+        </Animated.View>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+};
 
 export default function GoalsStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
   const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
 
   // Animation de la barre de progression
@@ -47,9 +93,6 @@ export default function GoalsStepScreen() {
       width: withTiming(`${(4 / 15) * 100}%`, { duration: 400 }),
     };
   });
-
-  React.useEffect(() => {
-  }, []);
 
   const toggleGoal = (id: string) => {
     setSelectedGoals(prev =>
@@ -83,76 +126,54 @@ export default function GoalsStepScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      <View style={styles.content}>
-        <Animated.Text style={styles.title} entering={FadeInDown.delay(400).springify()}>
-          What are your goals?
+      <ScrollView 
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        style={styles.scrollView}
+      >
+        <Animated.Text style={styles.title} entering={FadeInDown.delay(300).springify()}>
+          {t('onboarding.goals.title')}
         </Animated.Text>
-        <Animated.Text style={styles.subtitle} entering={FadeInDown.delay(500).springify()}>
-          Select as many as you like.
+        <Animated.Text style={styles.subtitle} entering={FadeInDown.delay(400).springify()}>
+          {t('onboarding.goals.subtitle')}
         </Animated.Text>
 
         <View style={styles.gridContainer}>
-          {GOALS.map((goal, index) => {
-            const isSelected = selectedGoals.includes(goal.id);
-            return (
-              <Animated.View
-                key={goal.id}
-                style={styles.goalCardWrapper}
-                entering={ZoomIn.delay(600 + index * 80).springify().damping(12)}
-              >
-                <TouchableOpacity
-                  style={[styles.goalCard, isSelected && styles.selectedGoalCard]}
-                  activeOpacity={0.8}
-                  onPress={() => toggleGoal(goal.id)}
-                >
-                  <View
-                    style={[
-                      styles.iconCircle,
-                      { backgroundColor: goal.bgColor },
-                      isSelected && { borderColor: '#00ff88', borderWidth: 2 },
-                    ]}
-                  >
-                    <Ionicons
-                      name={goal.icon as any}
-                      size={32}
-                      color={goal.iconColor}
-                    />
-                  </View>
-                  <Text style={[styles.goalLabel, isSelected && styles.goalLabelSelected]}>
-                    {goal.label}
-                  </Text>
-                  {isSelected && (
-                    <View style={styles.checkOverlay}>
-                      <Ionicons name="checkmark-circle" size={24} color={colors.primary} />
-                    </View>
-                  )}
-                </TouchableOpacity>
-              </Animated.View>
-            );
-          })}
+          {GOALS.map((goal, index) => (
+            <GoalCard
+              key={goal.id}
+              goal={goal}
+              isSelected={selectedGoals.includes(goal.id)}
+              onPress={() => toggleGoal(goal.id)}
+              delay={500 + index * 50}
+              styles={styles}
+            />
+          ))}
         </View>
-      </View>
+      </ScrollView>
 
       {/* Footer */}
       <View style={styles.footer}>
-        <AnimatedTouchable
-          onPress={handleContinue}
-          disabled={selectedGoals.length === 0}
-          style={[
-            styles.continueButton,
-            selectedGoals.length === 0 && styles.continueButtonDisabled,
-          ]}
-          delay={1000}
-        >
-          <Text
+        <Animated.View entering={FadeIn.delay(800).duration(300)}>
+          <TouchableOpacity
+            onPress={handleContinue}
+            disabled={selectedGoals.length === 0}
             style={[
-              styles.continueButtonText,
-              selectedGoals.length === 0 && styles.continueButtonTextDisabled,
+              styles.continueButton,
+              { backgroundColor: selectedGoals.length > 0 ? colors.primary : colors.border },
             ]}
+            activeOpacity={0.8}
           >
-            Continue
-          </Text>
-        </AnimatedTouchable>
+            <Text
+              style={[
+                styles.continueButtonText,
+                { color: selectedGoals.length > 0 ? colors.primaryText : colors.textSecondary },
+              ]}
+            >
+              {t('onboarding.goals.continue')}
+            </Text>
+          </TouchableOpacity>
+        </Animated.View>
       </View>
     </SafeAreaView>
   );
@@ -169,7 +190,7 @@ const makeStyles = (colors: any) => StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingTop: 10,
-    marginBottom: 30,
+    marginBottom: 10,
   },
   backButton: {
     width: 40,
@@ -192,9 +213,12 @@ const makeStyles = (colors: any) => StyleSheet.create({
     backgroundColor: colors.primary,
     borderRadius: 2,
   },
-  content: {
+  scrollView: {
     flex: 1,
+  },
+  scrollContent: {
     paddingHorizontal: 20,
+    paddingBottom: 40,
     alignItems: 'center',
   },
   title: {
@@ -206,80 +230,69 @@ const makeStyles = (colors: any) => StyleSheet.create({
   },
   subtitle: {
     color: colors.textMuted,
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: Fonts.regular,
     textAlign: 'center',
-    marginBottom: 40,
+    marginBottom: 30,
   },
   gridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     gap: 15,
+    width: '100%',
   },
   goalCardWrapper: {
-    width: (width - 55) / 2,
+    width: (width - 55) / 2, // 55 = 20 padding left + 20 padding right + 15 gap
   },
   goalCard: {
     width: '100%',
-    backgroundColor: '#1A1A1C',
     borderRadius: 16,
-    paddingVertical: 30,
+    paddingVertical: 25,
+    paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: 'transparent',
     position: 'relative',
   },
-  selectedGoalCard: {
-    borderColor: colors.primary,
-    backgroundColor: '#222224',
-  },
   iconCircle: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 15,
   },
   goalLabel: {
-    color: '#E0E0E0',
     fontSize: 14,
     fontFamily: Fonts.semiBold,
     textAlign: 'center',
-  },
-  goalLabelSelected: {
-    color: colors.primary,
   },
   checkOverlay: {
     position: 'absolute',
     top: 8,
     right: 8,
-    backgroundColor: '#000000CC',
+    backgroundColor: 'transparent',
     borderRadius: 12,
-    padding: 2,
   },
   footer: {
     paddingHorizontal: 20,
     paddingBottom: 20,
+    paddingTop: 10,
   },
   continueButton: {
-    backgroundColor: colors.primary,
     width: '100%',
     paddingVertical: 18,
     borderRadius: 30,
     alignItems: 'center',
-  },
-  continueButtonDisabled: {
-    backgroundColor: colors.border,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 5,
   },
   continueButtonText: {
-    color: colors.primaryText,
     fontSize: 16,
     fontFamily: Fonts.bold,
-  },
-  continueButtonTextDisabled: {
-    color: colors.textSecondary,
   },
 });

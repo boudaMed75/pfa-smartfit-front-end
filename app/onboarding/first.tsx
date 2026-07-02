@@ -2,6 +2,7 @@ import { globalStyles } from '@/constants/globalStyles';
 import { Fonts } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -13,6 +14,7 @@ export default function FirstNameScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
   const [firstName, setFirstName] = useState('');
 
   const handleContinue = () => {
@@ -33,12 +35,12 @@ export default function FirstNameScreen() {
       </View>
       <View style={styles.content}>
         <Animated.Text style={styles.title} entering={FadeInDown.delay(300).springify()}>
-          Let's start with your first name
+          {t('onboarding.first.title')}
         </Animated.Text>
         <Animated.View entering={FadeInDown.delay(400).springify()}>
           <TextInput
             style={styles.input}
-            placeholder="First name"
+            placeholder={t('onboarding.first.placeholder')}
             placeholderTextColor="#888888"
             value={firstName}
             onChangeText={setFirstName}
@@ -51,7 +53,7 @@ export default function FirstNameScreen() {
             onPress={handleContinue}
             disabled={!firstName.trim()}
           >
-            <Text style={[styles.continueText, !firstName.trim() && styles.disabledText]}>Continue</Text>
+            <Text style={[styles.continueText, !firstName.trim() && styles.disabledText]}>{t('onboarding.first.continue')}</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>

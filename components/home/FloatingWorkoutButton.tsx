@@ -4,8 +4,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/context/theme';
+import { useTranslation } from 'react-i18next';
 
 export const FloatingWorkoutButton = () => {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
   const styles = makeStyles(colors);
@@ -13,10 +15,10 @@ export const FloatingWorkoutButton = () => {
   return (
     <TouchableOpacity 
       style={styles.fab}
-      onPress={() => router.push('/workout-player')}
+      onPress={() => router.push('/workout/workout-player')}
     >
       <Ionicons name="play" size={20} color={colors.primaryText} style={{ marginRight: 8 }} />
-      <Text style={styles.fabText}>Start new workout</Text>
+      <Text style={styles.fabText}>{t('home.startNewWorkout')}</Text>
     </TouchableOpacity>
   );
 };
@@ -33,10 +35,7 @@ const makeStyles = (colors: any) => StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 30,
     elevation: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
+    boxShadow: '0 2px 4px rgba(0, 0, 0, 0.25)',
   },
   fabText: {
     color: colors.primaryText,

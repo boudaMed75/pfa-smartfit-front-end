@@ -3,6 +3,7 @@ import { Fonts } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import {
   Dimensions,
@@ -22,12 +23,6 @@ import { useTheme } from '@/context/theme';
 
 const { width } = Dimensions.get('window');
 
-const BULLETS = [
-  "Plan your workouts and stay on track with ease.",
-  "See your last weight so you know when it's time to push harder.",
-  "Track your progress and find the right balance between pushing and recovery.",
-];
-
 const AnimatedTouchable = ({ onPress, style, children, delay = 0 }: any) => (
   <Animated.View entering={FadeIn.delay(delay).duration(300)}>
     <TouchableOpacity onPress={onPress} style={style} activeOpacity={0.8}>
@@ -40,6 +35,13 @@ export default function PushStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
+
+  const BULLETS = [
+    t('onboarding.push.subtitle1'),
+    t('onboarding.push.subtitle2'),
+    t('onboarding.push.subtitle3'),
+  ];
 
   const progressBarStyle = useAnimatedStyle(() => ({
     width: withTiming(`${(11 / 15) * 100}%`, { duration: 400 }),
@@ -80,8 +82,8 @@ export default function PushStepScreen() {
         </Animated.View>
 
         <Animated.Text style={styles.title} entering={FadeInDown.delay(500).springify()}>
-          Always know when to{'\n'}
-          <Text style={styles.highlightGreen}>push yourself</Text>
+          {t('onboarding.push.title')}{'\n'}
+          <Text style={styles.highlightGreen}>{t('onboarding.push.highlighted')}</Text>
         </Animated.Text>
 
         <View style={styles.bulletsContainer}>
@@ -101,7 +103,7 @@ export default function PushStepScreen() {
       {/* Footer */}
       <View style={styles.footer}>
         <AnimatedTouchable onPress={handleContinue} style={styles.continueButton} delay={1200}>
-          <Text style={styles.continueButtonText}>Continue</Text>
+          <Text style={styles.continueButtonText}>{t('onboarding.push.continue')}</Text>
         </AnimatedTouchable>
       </View>
     </SafeAreaView>

@@ -2,6 +2,7 @@ import { globalStyles } from '@/constants/globalStyles';
 import { Fonts } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import {
   ScrollView,
@@ -22,11 +23,11 @@ import { useTheme } from '@/context/theme';
 import { onboardingStore } from '@/store/onboardingStore';
 
 const LEVELS = [
-  { id: 'new', label: "I'm new to weightlifting", level: 1 },
-  { id: 'few_months', label: "I've been lifting for a few months", level: 2 },
-  { id: 'year', label: "I've been lifting for a year", level: 3 },
-  { id: 'years', label: "I've been lifting for years", level: 4 },
-  { id: 'competitor', label: "I'm a competitor", level: 5 },
+  { id: 'new', key: 'new', level: 1 },
+  { id: 'few_months', key: 'few_months', level: 2 },
+  { id: 'year', key: 'year', level: 3 },
+  { id: 'years', key: 'years', level: 4 },
+  { id: 'competitor', key: 'competitor', level: 5 },
 ];
 
 
@@ -35,6 +36,7 @@ export default function ExperienceStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
   const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
 
   // Barres de signal avec styles adaptés
@@ -119,7 +121,7 @@ export default function ExperienceStepScreen() {
 
       <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: 40 }}>
         <Animated.Text style={styles.title} entering={FadeInDown.delay(400).springify()}>
-          How experienced are you with weightlifting?
+          {t('onboarding.experience.title')}
         </Animated.Text>
 
         <View style={styles.optionsContainer}>
@@ -135,7 +137,7 @@ export default function ExperienceStepScreen() {
                   activeOpacity={0.7}
                   onPress={() => setSelectedLevel(item.id)}
                 >
-                  <Text style={styles.optionText}>{item.label}</Text>
+                  <Text style={styles.optionText}>{t(`onboarding.experience.${item.key}`)}</Text>
                   <SignalBars level={item.level} isSelected={isSelected} />
                 </TouchableOpacity>
               </Animated.View>
@@ -158,7 +160,7 @@ export default function ExperienceStepScreen() {
               !selectedLevel && styles.continueButtonTextDisabled,
             ]}
           >
-            Continue
+            {t('onboarding.experience.continue')}
           </Text>
         </AnimatedTouchable>
       </View>

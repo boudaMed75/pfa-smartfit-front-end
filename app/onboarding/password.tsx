@@ -2,6 +2,7 @@ import { globalStyles } from '@/constants/globalStyles';
 import { Fonts } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -13,6 +14,7 @@ export default function PasswordScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -20,11 +22,11 @@ export default function PasswordScreen() {
 
   const handleSignUp = async () => {
     if (password !== confirmPassword) {
-      Alert.alert('Passwords do not match', 'Please make sure your passwords match.');
+      Alert.alert(t('onboarding.password.mismatchTitle'), t('onboarding.password.mismatchMsg'));
       return;
     }
     if (password.length < 6) {
-      Alert.alert('Weak password', 'Password must be at least 6 characters.');
+      Alert.alert(t('onboarding.password.weakTitle'), t('onboarding.password.weakMsg'));
       return;
     }
 
@@ -45,12 +47,12 @@ export default function PasswordScreen() {
       </View>
       <View style={styles.content}>
         <Animated.Text style={styles.title} entering={FadeInDown.delay(300).springify()}>
-          Create a password
+          {t('onboarding.password.title')}
         </Animated.Text>
         <Animated.View style={styles.inputContainer} entering={FadeInDown.delay(400).springify()}>
           <TextInput
             style={styles.input}
-            placeholder="Password"
+            placeholder={t('onboarding.password.placeholder')}
             placeholderTextColor="#888888"
             secureTextEntry={!showPassword}
             value={password}
@@ -64,7 +66,7 @@ export default function PasswordScreen() {
         <Animated.View style={styles.inputContainer} entering={FadeInDown.delay(500).springify()}>
           <TextInput
             style={styles.input}
-            placeholder="Confirm password"
+            placeholder={t('onboarding.password.confirmPlaceholder')}
             placeholderTextColor="#888888"
             secureTextEntry={!showConfirmPassword}
             value={confirmPassword}
@@ -80,7 +82,7 @@ export default function PasswordScreen() {
             onPress={handleSignUp}
             disabled={!password || !confirmPassword}
           >
-            <Text style={[styles.signUpText, (!password || !confirmPassword) && styles.disabledText]}>Sign up</Text>
+            <Text style={[styles.signUpText, (!password || !confirmPassword) && styles.disabledText]}>{t('onboarding.password.signup')}</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>

@@ -2,6 +2,7 @@ import { globalStyles } from '@/constants/globalStyles';
 import { Fonts } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import {
   ScrollView,
@@ -14,7 +15,6 @@ import Animated, {
   FadeIn,
   FadeInDown,
   useAnimatedStyle,
-  useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,9 +22,9 @@ import { useTheme } from '@/context/theme';
 import { onboardingStore } from '@/store/onboardingStore';
 
 const OPTIONS = [
-  { id: 'year', label: 'At least a year' },
-  { id: '3months', label: 'At least 3 months' },
-  { id: 'month', label: 'At least a month' },
+  { id: 'year', key: 'year' },
+  { id: '3months', key: '3months' },
+  { id: 'month', key: 'month' },
 ];
 
 const AnimatedTouchable = ({ onPress, style, children, delay = 0, disabled = false }: any) => (
@@ -39,6 +39,7 @@ export default function DurationStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const progressBarStyle = useAnimatedStyle(() => ({
@@ -73,7 +74,7 @@ export default function DurationStepScreen() {
 
       <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: 40 }}>
         <Animated.Text style={styles.title} entering={FadeInDown.delay(400).springify()}>
-          How long can you stick to it?
+          {t('onboarding.duration.title')}
         </Animated.Text>
 
         <View style={styles.optionsContainer}>
@@ -90,7 +91,7 @@ export default function DurationStepScreen() {
                   onPress={() => setSelectedId(option.id)}
                 >
                   <Text style={[styles.optionText, isSelected && styles.selectedOptionText]}>
-                    {option.label}
+                    {t(`onboarding.duration.${option.key}`)}
                   </Text>
                 </TouchableOpacity>
               </Animated.View>
@@ -108,7 +109,7 @@ export default function DurationStepScreen() {
           delay={900}
         >
           <Text style={[styles.continueButtonText, !selectedId && styles.continueButtonTextDisabled]}>
-            Continue
+            {t('onboarding.duration.continue')}
           </Text>
         </AnimatedTouchable>
       </View>

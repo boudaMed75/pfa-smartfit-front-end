@@ -7,9 +7,15 @@ import { useTheme } from '@/context/theme';
 import { BottomTabBar } from '@react-navigation/bottom-tabs';
 import { WorkoutBanner } from '@/components/WorkoutBanner';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 export default function TabLayout() {
+  const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const bottomPadding = insets.bottom > 0 ? insets.bottom : (Platform.OS === 'ios' ? 25 : 10);
+  const isRTL = i18n.dir() === 'rtl';
 
   return (
     <Tabs
@@ -21,12 +27,16 @@ export default function TabLayout() {
           backgroundColor: colors.tabBar,
           borderTopColor: colors.tabBarBorder,
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 85 : 65,
-          paddingBottom: Platform.OS === 'ios' ? 25 : 10,
+          height: 60 + bottomPadding,
+          paddingBottom: bottomPadding,
           paddingTop: 10,
           elevation: 0,
+          direction: isRTL ? 'rtl' : 'ltr',
         },
         tabBarLabelStyle: styles.tabBarLabel,
+        tabBarItemStyle: {
+          direction: isRTL ? 'rtl' : 'ltr',
+        },
       }}
       tabBar={(props) => (
         <Animated.View entering={FadeInDown.delay(100).duration(400)} style={styles.tabBarContainer}>
@@ -38,40 +48,40 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: t('tabs.home'),
           tabBarIcon: ({ color }) => <Ionicons size={24} name="home-outline" color={color} />,
         }}
       />
       <Tabs.Screen
         name="explore"
         options={{
-          title: 'Explore',
+          title: t('tabs.exploreTitle'),
           tabBarIcon: ({ color }) => <Ionicons size={24} name="search-outline" color={color} />,
         }}
       />
       <Tabs.Screen
         name="workout"
         options={{
-          title: 'Workout',
+          title: t('tabs.workoutTitle'),
           tabBarIcon: ({ color }) => <Ionicons size={24} name="add-circle-outline" color={color} />,
         }}
       />
       <Tabs.Screen
         name="activity"
         options={{
-          title: 'Progress',
+          title: t('tabs.progress'),
           tabBarIcon: ({ color }) => <Ionicons size={24} name="trending-up-outline" color={color} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'You',
+          title: t('tabs.you'),
           tabBarIcon: ({ color }) => <Ionicons size={24} name="person-outline" color={color} />,
         }}
       />
       <Tabs.Screen name="nutrition" options={{ href: null }} />
-      <Tabs.Screen name="chat"      options={{ href: null }} />
+      <Tabs.Screen name="chat"      options={{ href: null, tabBarStyle: { display: 'none' } }} />
     </Tabs>
   );
 }

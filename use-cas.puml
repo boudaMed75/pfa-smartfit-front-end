@@ -1,0 +1,65 @@
+@startuml
+
+skinparam packageStyle rectangle
+
+actor "Sportif (Utilisateur)" as Sportif
+actor "Coach (Professionnel)" as Coach
+
+package "Domaine 1 : Espace Sportif (Application Principale - tabs)" {
+  usecase "Consulter son tableau de bord" as UC_S1
+  usecase "Explorer les programmes et coachs" as UC_S2
+  usecase "Effectuer et suivre un entraînement" as UC_S3
+  usecase "Suivre son alimentation (Nutrition)" as UC_S4
+  usecase "Consulter l'historique des activités" as UC_S5
+  usecase "Discuter avec un coach" as UC_S6
+  usecase "Gérer son profil" as UC_S7
+
+  Sportif --> UC_S1
+  Sportif --> UC_S2
+  Sportif --> UC_S3
+  Sportif --> UC_S4
+  Sportif --> UC_S5
+  Sportif --> UC_S6
+  Sportif --> UC_S7
+}
+
+package "Domaine 2 : Espace Coach (Gestion Professionnelle)" {
+  usecase "Gérer son agenda" as UC_C1
+  usecase "Consulter les statistiques (Analytics)" as UC_C2
+  usecase "Discuter avec ses clients" as UC_C3
+  usecase "Gérer ses clients (Sportifs)" as UC_C4
+  usecase "Créer et gérer des exercices" as UC_C5
+  usecase "Gérer les plans de nutrition" as UC_C6
+  usecase "Gérer les programmes d'entraînement" as UC_C7
+  usecase "Créer des séances sur mesure" as UC_C8
+
+  Coach --> UC_C1
+  Coach --> UC_C2
+  Coach --> UC_C3
+  Coach --> UC_C4
+  Coach --> UC_C5
+  Coach --> UC_C6
+  Coach --> UC_C7
+  Coach --> UC_C8
+}
+
+package "Domaine 3 : Authentification & Sécurité (API Auth)" {
+  usecase "Créer un compte" as UC_A1
+  usecase "Se connecter" as UC_A2
+  usecase "Modifier ses accès" as UC_A3
+  
+  Sportif --> UC_A1
+  Sportif --> UC_A2
+  Sportif --> UC_A3
+  
+  Coach --> UC_A1
+  Coach --> UC_A2
+  Coach --> UC_A3
+}
+
+' Relations entre domaines
+UC_S6 -- UC_C3 : Chat en temps réel
+UC_S3 ..> UC_C7 : Consomme les programmes
+UC_C4 ..> UC_S7 : Accède aux profils clients
+
+@enduml

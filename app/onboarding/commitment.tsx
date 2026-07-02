@@ -3,7 +3,8 @@ import { Fonts } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import React, { useEffect, useSyncExternalStore } from 'react';
 import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -15,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/theme';
+import { onboardingStore } from '@/store/onboardingStore';
 
 const { width } = Dimensions.get('window');
 
@@ -30,6 +32,10 @@ export default function CommitmentStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
+  
+  const data = useSyncExternalStore(onboardingStore.subscribe, onboardingStore.get);
+  const duration = data.commitmentDuration || '3months';
 
   // Barres animées
   const barLeftHeight = useSharedValue(0);
@@ -56,6 +62,20 @@ export default function CommitmentStepScreen() {
     router.push('/onboarding/equipment');
   };
 
+  const getDynamicContent = () => {
+    switch (duration) {
+      case 'year':
+        return { titleKey: 'year', num: "1", unitKey: 'year_unit' };
+      case 'month':
+        return { titleKey: 'month', num: "1", unitKey: 'month_unit' };
+      case '3months':
+      default:
+        return { titleKey: '3months', num: "3", unitKey: 'months_unit' };
+    }
+  };
+
+  const content = getDynamicContent();
+
   return (
     <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
       {/* Header */}
@@ -77,7 +97,7 @@ export default function CommitmentStepScreen() {
 
       <View style={styles.content}>
         <Animated.Text style={styles.title} entering={FadeInDown.delay(400).springify()}>
-          A 3‑month commitment builds{'\n'}solid progress.
+          {t(`onboarding.commitment.${content.titleKey}`)}
         </Animated.Text>
 
         <Animated.View style={styles.chartContainer} entering={FadeIn.delay(600)}>
@@ -90,12 +110,12 @@ export default function CommitmentStepScreen() {
                 start={{ x: 0, y: 0 }}
                 end={{ x: 0, y: 1 }}
               >
-                <Text style={styles.barText}>A few{'\n'}weeks</Text>
+                <Text style={styles.barText}>{t('onboarding.commitment.weeks')}</Text>
               </LinearGradient>
             </Animated.View>
           </View>
 
-          {/* Barre droite - 3 mois */}
+          {/* Barre droite - Dynamique */}
           <View style={styles.barWrapper}>
             <Animated.View style={[{ width: '100%', borderRadius: 8, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, overflow: 'hidden', borderWidth: 1, borderColor: '#00ff88' }, barRightStyle]}>
               <LinearGradient
@@ -104,22 +124,22 @@ export default function CommitmentStepScreen() {
                 start={{ x: 0, y: 0 }}
                 end={{ x: 0, y: 1 }}
               >
-                <Text style={[styles.barText, styles.barTextLarge]}>3</Text>
-                <Text style={styles.barText}>months</Text>
+                <Text style={[styles.barText, styles.barTextLarge]}>{content.num}</Text>
+                <Text style={styles.barText}>{t(`onboarding.commitment.${content.unitKey}`)}</Text>
               </LinearGradient>
             </Animated.View>
           </View>
         </Animated.View>
 
         <Animated.Text style={styles.xAxisLabel} entering={FadeIn.delay(800)}>
-          Your progress
+          {t('onboarding.commitment.progress')}
         </Animated.Text>
       </View>
 
       {/* Footer */}
       <View style={styles.footer}>
         <AnimatedTouchable onPress={handleContinue} style={styles.continueButton} delay={1000}>
-          <Text style={styles.continueButtonText}>I'm Committed</Text>
+          <Text style={styles.continueButtonText}>{t('onboarding.commitment.commit')}</Text>
         </AnimatedTouchable>
       </View>
     </SafeAreaView>
@@ -184,7 +204,7 @@ const makeStyles = (colors: any) => StyleSheet.create({
     paddingBottom: 2,
   },
   barWrapper: {
-    width: '40%',
+    width: '45%',
     height: '100%',
     justifyContent: 'flex-end',
   },

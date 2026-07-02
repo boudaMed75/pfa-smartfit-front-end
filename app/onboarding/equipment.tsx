@@ -2,6 +2,7 @@ import { globalStyles } from '@/constants/globalStyles';
 import { Fonts } from '@/constants/theme';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
@@ -16,12 +17,12 @@ import { useTheme } from '@/context/theme';
 import { onboardingStore } from '@/store/onboardingStore';
 
 const OPTIONS = [
-  { id: 'full', label: 'Full gym', icon: 'format-list-checks' as any },
-  { id: 'barbells', label: 'Barbells', icon: 'weight' as any },
-  { id: 'dumbbells', label: 'Dumbbells', icon: 'dumbbell' as any },
-  { id: 'kettlebells', label: 'Kettlebells', icon: 'kettlebell' as any },
-  { id: 'machines', label: 'Machines', icon: 'weight-lifter' as any },
-  { id: 'none', label: 'None of the above', icon: 'run' as any },
+  { id: 'full', key: 'full', icon: 'format-list-checks' as any },
+  { id: 'barbells', key: 'barbells', icon: 'weight' as any },
+  { id: 'dumbbells', key: 'dumbbells', icon: 'dumbbell' as any },
+  { id: 'kettlebells', key: 'kettlebells', icon: 'kettlebell' as any },
+  { id: 'machines', key: 'machines', icon: 'weight-lifter' as any },
+  { id: 'none', key: 'none', icon: 'run' as any },
 ];
 
 const AnimatedTouchable = ({ onPress, style, children, delay = 0, disabled = false }: any) => (
@@ -36,6 +37,7 @@ export default function EquipmentStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
 
   const toggleItem = (id: string) => {
@@ -86,10 +88,10 @@ export default function EquipmentStepScreen() {
 
       <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: 40 }}>
         <Animated.Text style={styles.title} entering={FadeInDown.delay(400).springify()}>
-          What equipment do you have?
+          {t('onboarding.equipment.title')}
         </Animated.Text>
         <Animated.Text style={styles.subtitle} entering={FadeInDown.delay(500).springify()}>
-          You can change specifics later
+          {t('onboarding.equipment.subtitle')}
         </Animated.Text>
 
         <View style={styles.optionsContainer}>
@@ -113,7 +115,7 @@ export default function EquipmentStepScreen() {
                     />
                   </View>
                   <Text style={[styles.optionText, isSelected && styles.selectedOptionText]}>
-                    {option.label}
+                    {t(`onboarding.equipment.${option.key}`)}
                   </Text>
                 </TouchableOpacity>
               </Animated.View>
@@ -131,7 +133,7 @@ export default function EquipmentStepScreen() {
           delay={1100}
         >
           <Text style={[styles.continueButtonText, selectedItems.length === 0 && styles.continueButtonTextDisabled]}>
-            Continue
+            {t('onboarding.equipment.continue')}
           </Text>
         </AnimatedTouchable>
       </View>

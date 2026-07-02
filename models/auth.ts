@@ -5,6 +5,13 @@ export enum TypeUtilisateur {
   ADMINISTRATEUR = 'ADMINISTRATEUR'
 }
 
+// CoachProfileStatus enum
+export enum CoachProfileStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+}
+
 // RegisterRequestDTO
 export interface RegisterRequestDTO {
   email: string;
@@ -38,6 +45,8 @@ export interface AuthenticationResponseDTO {
   email: string;
   nom: string;
   type: string;
+  isCoach: boolean;
+  coachProfileStatus: CoachProfileStatus | null;
 }
 
 // ChangePasswordRequestDTO

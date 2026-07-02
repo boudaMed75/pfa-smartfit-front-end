@@ -1,0 +1,78 @@
+{
+  "fontSizes": {
+    "standard": {
+      "titleLarge": 42,
+      "titleMedium": 28,
+      "subtitle": 16,
+      "bodyText": 14,
+      "primaryButtonText": 16,
+      "secondaryButtonText": 14
+    },
+    "custom": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      18,
+      22
+    ],
+    "all_unique": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      18,
+      22,
+      28,
+      42
+    ]
+  },
+  "iconSizes": {
+    "extraSmall": [
+      12,
+      14,
+      15
+    ],
+    "small": [
+      16,
+      18,
+      20
+    ],
+    "medium": [
+      22,
+      24,
+      26,
+      28
+    ],
+    "large": [
+      32,
+      36
+    ],
+    "extraLarge": [
+      48,
+      56,
+      64
+    ],
+    "all_unique": [
+      12,
+      14,
+      15,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28,
+      32,
+      36,
+      48,
+      56,
+      64
+    ]
+  }
+}

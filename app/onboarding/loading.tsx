@@ -1,9 +1,11 @@
 import { globalStyles } from '@/constants/globalStyles';
 import { Fonts } from '@/constants/theme';
-import { useAuth } from '@/context/auth'; // Chemin corrigé pour correspondre à votre fichier auth.tsx
+import { useAuth } from '@/context/auth';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/theme';
@@ -15,7 +17,8 @@ export default function LoadingScreen() {
     const { colors } = useTheme();
     const styles = makeStyles(colors);
     const router = useRouter();
-    const { signIn } = useAuth(); // Récupération de la fonction de connexion
+    const { t } = useTranslation();
+    const { signIn } = useAuth();
     const [step, setStep] = useState<'personalizing' | 'ready' | 'error'>('personalizing');
     const [authData, setAuthData] = useState<any>(null);
     const [errorMessage, setErrorMessage] = useState<string>('');
@@ -34,8 +37,8 @@ export default function LoadingScreen() {
                 setAuthData(response);
                 setStep('ready');
             } catch (error: any) {
-                console.error("Registration error:", error);
-                setErrorMessage(error?.response?.data?.message || 'Something went wrong during registration.');
+                console.error("Registration error:", error.serverMessage || error.message);
+                setErrorMessage(error.serverMessage || t('onboarding.loading.error'));
                 setStep('error');
             }
         };
@@ -64,7 +67,8 @@ export default function LoadingScreen() {
             };
             await signIn(demoUser);
         }
-        router.replace('/(tabs)');
+        const selectedRole = await AsyncStorage.getItem('selectedRole');
+        router.replace(selectedRole === 'coach' || authData?.type === 'COACH' ? '/(coach)' : '/(tabs)');
     };
 
     const handleRetry = () => {
@@ -84,57 +88,57 @@ export default function LoadingScreen() {
                     <>
                         <ActivityIndicator size="large" color={colors.primary} style={styles.spinner} />
                         <Animated.Text style={styles.title} entering={FadeInDown.delay(200).springify()}>
-                            Personalizing your experience...
+                            {t('onboarding.loading.personalizing')}
                         </Animated.Text>
                         <Animated.View style={styles.reviewContainer} entering={FadeInDown.delay(400).springify()}>
                             <Text style={styles.reviewText}>
-                                "I love this app✨ Keeps me showing up to the gym. Clean UI, solid programs, and I can actually see my progress. Big fan."
+                                {t('onboarding.loading.review1')}
                             </Text>
                             <View style={styles.ratingRow}>
-                                <Text style={styles.stars}>★★★★★</Text>
-                                <Text style={styles.ratingValue}>4,8/5</Text>
+                                <Text style={styles.stars}>{t('onboarding.loading.stars1')}</Text>
+                                <Text style={styles.ratingValue}>{t('onboarding.loading.rating1')}</Text>
                             </View>
-                            <Text style={styles.ratingCount}>20k+ 5-star ratings</Text>
+                            <Text style={styles.ratingCount}>{t('onboarding.loading.count1')}</Text>
                         </Animated.View>
                     </>
                 ) : step === 'error' ? (
                     <>
                         <Animated.Text style={[styles.title, { color: '#ef4444' }]} entering={FadeInDown.delay(200).springify()}>
-                            Registration Failed
+                            {t('onboarding.loading.failed')}
                         </Animated.Text>
                         <Animated.Text style={styles.reviewText} entering={FadeInDown.delay(400).springify()}>
                             {errorMessage}
                         </Animated.Text>
                         <Animated.View entering={FadeInDown.delay(600).springify()} style={{ width: '100%', alignItems: 'center' }}>
                             <TouchableOpacity style={styles.continueButton} onPress={handleRetry}>
-                                <Text style={styles.continueButtonText}>Retry</Text>
+                                <Text style={styles.continueButtonText}>{t('onboarding.loading.retry')}</Text>
                             </TouchableOpacity>
                         </Animated.View>
                         <Animated.View entering={FadeInDown.delay(700).springify()} style={{ width: '100%', alignItems: 'center', marginTop: 15 }}>
-                            <TouchableOpacity onPress={() => router.replace('/signup')}>
-                                <Text style={{ color: colors.primary, fontFamily: Fonts.bold }}>Back to Sign Up</Text>
+                            <TouchableOpacity onPress={() => router.replace('/auth/signup')}>
+                                <Text style={{ color: colors.primary, fontFamily: Fonts.bold }}>{t('onboarding.loading.backSignup')}</Text>
                             </TouchableOpacity>
                         </Animated.View>
                     </>
                 ) : (
                     <>
                         <Animated.Text style={styles.title} entering={FadeInDown.delay(200).springify()}>
-                            You're all set!
+                            {t('onboarding.loading.success')}
                         </Animated.Text>
                         <Animated.Text style={styles.reviewText} entering={FadeInDown.delay(400).springify()}>
-                            "Best app ever ★★★★★ Two years in—FitSphere is my go-to for every session 😍😍😍"
+                                {t('onboarding.loading.review2')}
                         </Animated.Text>
                         <Animated.View style={styles.ratingRow} entering={FadeInDown.delay(500).springify()}>
-                            <Text style={styles.stars}>★★★★★</Text>
-                            <Text style={styles.ratingValue}>4,8/5</Text>
+                            <Text style={styles.stars}>{t('onboarding.loading.stars2')}</Text>
+                            <Text style={styles.ratingValue}>{t('onboarding.loading.rating2')}</Text>
                         </Animated.View>
                         <Animated.Text style={styles.ratingCount} entering={FadeInDown.delay(600).springify()}>
-                            20k+ 5-star ratings
+                            {t('onboarding.loading.count2')}
                         </Animated.Text>
 
                         <Animated.View entering={FadeInDown.delay(800).springify()} style={{ width: '100%', alignItems: 'center' }}>
                             <TouchableOpacity style={styles.continueButton} onPress={handleContinue}>
-                                <Text style={styles.continueButtonText}>Continue</Text>
+                                <Text style={styles.continueButtonText}>{t('onboarding.loading.continue')}</Text>
                             </TouchableOpacity>
                         </Animated.View>
                     </>

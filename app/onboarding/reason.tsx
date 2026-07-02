@@ -2,6 +2,7 @@ import { globalStyles } from '@/constants/globalStyles';
 import { Fonts } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import {
   ScrollView,
@@ -22,12 +23,12 @@ import { useTheme } from '@/context/theme';
 import { onboardingStore } from '@/store/onboardingStore';
 
 const REASONS = [
-  'To track my progress over time',
-  'To stay motivated and consistent',
-  'To have a clear structure for my workouts',
-  'To reach specific fitness goals',
-  'To understand recovery and rest patterns',
-  'Other',
+  'track_progress',
+  'stay_motivated',
+  'clear_structure',
+  'reach_goals',
+  'recovery_patterns',
+  'other',
 ];
 
 const AnimatedTouchable = ({
@@ -53,6 +54,7 @@ export default function ReasonStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
   const [selectedReasons, setSelectedReasons] = useState<string[]>([]);
 
   const progressBarStyle = useAnimatedStyle(() => ({
@@ -93,10 +95,10 @@ export default function ReasonStepScreen() {
 
       <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: 40 }}>
         <Animated.Text style={styles.title} entering={FadeInDown.delay(400).springify()}>
-          Why do you track your{'\n'}workouts?
+          {t('onboarding.reason.title')}
         </Animated.Text>
         <Animated.Text style={styles.subtitle} entering={FadeInDown.delay(500).springify()}>
-          Select as many as you like.
+          {t('onboarding.reason.subtitle')}
         </Animated.Text>
 
         <View style={styles.optionsContainer}>
@@ -115,7 +117,7 @@ export default function ReasonStepScreen() {
                   activeOpacity={0.7}
                   onPress={() => toggleReason(reason)}
                 >
-                  <Text style={styles.optionText}>{reason}</Text>
+                  <Text style={styles.optionText}>{t(`onboarding.reason.${reason}`)}</Text>
                   <View
                     style={[
                       styles.radioCircle,
@@ -148,7 +150,7 @@ export default function ReasonStepScreen() {
               selectedReasons.length === 0 && styles.continueButtonTextDisabled,
             ]}
           >
-            Continue
+            {t('onboarding.reason.continue')}
           </Text>
         </AnimatedTouchable>
       </View>

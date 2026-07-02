@@ -1,0 +1,581 @@
+{
+  "welcome": {
+    "tagline": "ارفع أكثر.\nكن أقوى!",
+    "subtitle": "رفيق اللياقة الخاص بك بالذكاء الاصطناعي",
+    "getStarted": "ابدأ الآن",
+    "hasAccount": "لدي حساب بالفعل",
+    "becomeCoach": "كن مدرباً",
+    "devSettings": "إعدادات المطور",
+    "devSubtitle": "تعديل رابط API الخلفي",
+    "devPlaceholder": "مثال: http://192.168.1.10:9000",
+    "devCancel": "إلغاء",
+    "devSave": "حفظ وإعادة تحميل"
+  },
+  "onboarding": {
+    "gender": {
+      "title": "ما هو جنسك؟",
+      "subtitle": "هذا يساعدنا في تخصيص برنامجك",
+      "male": "ذكر",
+      "female": "أنثى",
+      "continue": "متابعة"
+    },
+    "weight": {
+      "title": "كم وزنك؟",
+      "metric": "النظام المتري",
+      "imperial": "النظام الإمبراطوري",
+      "continue": "متابعة"
+    },
+    "experience": {
+      "title": "ما مدى خبرتك في رفع الأثقال؟",
+      "beginner": "أنا جديد في رفع الأثقال",
+      "fewMonths": "أتمرن منذ بضعة أشهر",
+      "oneYear": "أتمرن منذ عام",
+      "years": "أتمرن منذ سنوات",
+      "competitor": "أنا منافس",
+      "continue": "متابعة"
+    },
+    "goals": {
+      "title": "ما هي أهدافك؟",
+      "subtitle": "اختر أكبر عدد تريده من الأهداف.",
+      "muscle": "بناء العضلات",
+      "strength": "زيادة القوة",
+      "loseWeight": "فقدان الوزن",
+      "health": "الأساسيات والصحة",
+      "fitness": "اللياقة البدنية",
+      "performance": "الأداء الرياضي",
+      "continue": "متابعة"
+    },
+    "reason": {
+      "title": "لماذا تتابع\nتمارينك؟",
+      "subtitle": "اختر ما يناسبك.",
+      "progress": "لتتبع تقدمي مع الوقت",
+      "motivation": "للبقاء متحفزاً ومنتظماً",
+      "structure": "لوجود هيكل واضح لتماريني",
+      "goals": "لتحقيق أهداف لياقية محددة",
+      "recovery": "لفهم أنماط التعافي والراحة",
+      "other": "أخرى",
+      "continue": "متابعة"
+    },
+    "frequency": {
+      "title": "كم يوماً في الأسبوع\nتريد التمرن؟",
+      "subtitle": "يمكنك التغيير لاحقاً",
+      "1": "يوم واحد في الأسبوع",
+      "2": "يومان في الأسبوع",
+      "3": "3 أيام في الأسبوع",
+      "4": "4 أيام في الأسبوع",
+      "5": "5 أيام في الأسبوع",
+      "6": "6 أيام في الأسبوع",
+      "7": "7 أيام في الأسبوع",
+      "1_sub": "جيد",
+      "2_sub": "واعد",
+      "3_sub": "موصى به",
+      "4_sub": "موصى به",
+      "5_sub": "موصى به",
+      "6_sub": "مذهل",
+      "7_sub": "لا يُوقف",
+      "continue": "متابعة"
+    },
+    "duration": {
+      "title": "كم من الوقت يمكنك الالتزام؟",
+      "oneYear": "سنة على الأقل",
+      "threeMonths": "3 أشهر على الأقل",
+      "oneMonth": "شهر على الأقل",
+      "continue": "متابعة"
+    },
+    "commitment": {
+      "yearText": "الالتزام لمدة عام يبني\nنتائج دائمة.",
+      "monthText": "الالتزام لمدة شهر هو\nبداية ممتازة.",
+      "threeMonthText": "الالتزام لمدة 3 أشهر يبني\nتقدماً قوياً.",
+      "year": "1",
+      "month": "1",
+      "three": "3",
+      "yearUnit": "سنة",
+      "monthUnit": "شهر",
+      "threeUnit": "أشهر",
+      "weeks": "بضعة\nأسابيع",
+      "progress": "تقدمك",
+      "commit": "ألتزم"
+    },
+    "equipment": {
+      "title": "ما هي المعدات التي تملكها؟",
+      "subtitle": "يمكنك التغيير لاحقاً",
+      "fullGym": "صالة كاملة",
+      "barbells": "بارات حديد",
+      "dumbbells": "دمبلز",
+      "kettlebells": "كيتبلز",
+      "machines": "أجهزة",
+      "none": "لا شيء مما سبق",
+      "continue": "متابعة"
+    },
+    "focus": {
+      "title": "اختر مناطق التركيز",
+      "subtitle": "اختر منطقة لإبرازها",
+      "back": "ظهر",
+      "arms": "أذرع",
+      "shoulders": "أكتاف",
+      "abs": "بطن",
+      "chest": "صدر",
+      "legs": "أرجل",
+      "glutes": "أرداف",
+      "fullBody": "كامل الجسم",
+      "continue": "متابعة"
+    },
+    "first": {
+      "title": "لنبدأ باسمك الأول",
+      "placeholder": "الاسم الأول",
+      "continue": "متابعة"
+    },
+    "last": {
+      "title": "الآن، اسم العائلة",
+      "placeholder": "اسم العائلة",
+      "continue": "متابعة"
+    },
+    "dob": {
+      "title": "متى ولدت؟",
+      "subtitle": "يرجى استخدام صيغة DD/MM/YYYY",
+      "placeholder": "DD/MM/YYYY",
+      "continue": "متابعة"
+    },
+    "email": {
+      "title": "ما هو بريدك الإلكتروني؟",
+      "placeholder": "البريد الإلكتروني",
+      "invalidTitle": "بريد إلكتروني غير صالح",
+      "invalidMsg": "يرجى إدخال بريد إلكتروني صالح.",
+      "continue": "متابعة"
+    },
+    "password": {
+      "title": "إنشاء كلمة مرور",
+      "placeholder": "كلمة المرور",
+      "confirmPlaceholder": "تأكيد كلمة المرور",
+      "mismatchTitle": "كلمات المرور غير متطابقة",
+      "mismatchMsg": "يرجى التأكد من تطابق كلمات المرور.",
+      "weakTitle": "كلمة مرور ضعيفة",
+      "weakMsg": "يجب أن تحتوي كلمة المرور على 6 أحرف على الأقل.",
+      "signup": "اشتراك"
+    },
+    "signup": {
+      "title": "إنشاء حساب",
+      "subtitle": "احفظ تمارينك وتقدمك وإعداداتك والمزيد.",
+      "google": "المتابعة مع Google",
+      "or": "أو",
+      "email": "المتابعة بالبريد الإلكتروني",
+      "terms": "بالمتابعة، أنت توافق على شروط خدمة FitSphere.",
+      "privacy": "سياسة الخصوصية",
+      "tos": "شروط الخدمة"
+    },
+    "source": {
+      "title": "كيف عرفت عن FitSphere؟",
+      "facebook": "فيسبوك/إنستغرام",
+      "friends": "أصدقاء/عائلة",
+      "tiktok": "تيك توك",
+      "google": "بحث جوجل",
+      "news": "أخبار/مقال/مدونة",
+      "appStore": "متجر التطبيقات",
+      "other": "أخرى",
+      "continue": "متابعة"
+    },
+    "push": {
+      "title": "اعرف دائماً متى\nت dدفع نفسك",
+      "highlighted": "ت dدفع نفسك",
+      "subtitle1": "خطط لتمارينك وابق على المسار الصحيح بسهولة.",
+      "subtitle2": "اطلع على آخر وزن لك لتعرف متى حان الوقت لتدفع بقوة.",
+      "subtitle3": "تتبع تقدمك وابحث عن التوازن بين الدفع والتعافي.",
+      "continue": "متابعة"
+    },
+    "proof": {
+      "title": "أنت في المكان الصحيح!",
+      "logged": "FitSphere سجلت أكثر من\n",
+      "sets": "20 مليون مجموعة",
+      "description": "في FitSphere، الأمر كله يتعلق بمساعدتك على البقاء منتظماً، وتحقيق أرقامك القياسية، ورؤية التقدم الحقيقي.",
+      "streak": "سلسلة",
+      "streakVal": "50",
+      "pr": "رقم قياسي",
+      "prVal": "225",
+      "prUnit": "كغم",
+      "continue": "متابعة"
+    },
+    "ratings": {
+      "over": "أكثر من ",
+      "count": "20,000",
+      "stars": "تقييم 5 نجوم",
+      "review": "أفضل تطبيق تدريب! برامج لكل مجموعة عضلية، سجل واضح للأوزان والتكرارات، ومؤقت راحة بين المجموعات. 10 من 10.",
+      "author": "— أندريس",
+      "continue": "متابعة"
+    },
+    "understand": {
+      "title": "افهم تقدمك",
+      "description": "عند تسجيل تدريبك، تحصل على رؤية واضحة لتقدمك وما يمكنك تحسينه.",
+      "continue": "متابعة"
+    },
+    "loading": {
+      "error": "حدث خطأ أثناء التسجيل.",
+      "personalizing": "تخصيص تجربتك...",
+      "review1": "أحب هذا التطبيق ✨ يبقيني ملتزماً بالذهاب إلى الصالة. واجهة نظيفة، برامج قوية، وأرى تقدمي فعلاً. معجب كبير.",
+      "stars1": "★★★★★",
+      "rating1": "4.8/5",
+      "count1": "أكثر من 20 ألف تقييم 5 نجوم",
+      "failed": "فشل التسجيل",
+      "retry": "إعادة المحاولة",
+      "backSignup": "العودة للتسجيل",
+      "success": "كل شيء جاهز!",
+      "review2": "أفضل تطبيق على الإطلاق ★★★★★ سنتان وأنا أستخدم FitSphere وهو خياري الأول لكل تمرين 😍😍😍",
+      "stars2": "★★★★★",
+      "rating2": "4.8/5",
+      "count2": "أكثر من 20 ألف تقييم 5 نجوم",
+      "continue": "متابعة"
+    }
+  },
+  "tabs": {
+    "home": "الرئيسية",
+    "exploreTitle": "استكشاف",
+    "workoutTitle": "تمرين",
+    "progress": "التقدم",
+    "you": "أنت",
+    "index": {
+      "coachAccess": "الوصول إلى مساحة التدريب"
+    },
+    "activity": {
+      "overview": "نظرة عامة",
+      "exercises": "تمارين",
+      "measures": "قياسات",
+      "photos": "صور",
+      "comingSoon": "هذا القسم قريباً. ترقبوا!"
+    },
+    "chat": {
+      "coachName": "المدرب الذكي",
+      "online": "متصل",
+      "pin": "تثبيت",
+      "mute": "كتم",
+      "clearHistory": "مسح المحادثة",
+      "delete": "حذف",
+      "placeholder": "اكتب رسالتك...",
+      "pinAlert": "تم تثبيت المحادثة في الأعلى.",
+      "muteAlert": "تم إيقاف إشعارات هذه المحادثة.",
+      "clearTitle": "مسح المحادثة",
+      "clearMessage": "هل أنت متأكد من حذف جميع الرسائل في هذه المحادثة؟",
+      "cancel": "إلغاء",
+      "clear": "مسح",
+      "deleteTitle": "حذف المحادثة",
+      "deleteMessage": "هذا الإجراء لا يمكن التراجع عنه. هل تؤكد؟"
+    },
+    "explore": {
+      "title": "استكشاف",
+      "searchProgram": "ابحث عن برنامج...",
+      "searchExercise": "ابحث عن تمرين...",
+      "searchCoach": "ابحث عن مدرب...",
+      "programs": "برامج",
+      "exercises": "تمارين",
+      "coaches": "مدربون",
+      "popular": "البرامج الشائعة",
+      "new": "جديد",
+      "seeAll": "عرض الكل",
+      "loading": "جار التحميل...",
+      "muscleGroups": "مجموعات العضلات",
+      "coachesRecommended": "مدربون موصى بهم",
+      "weeks": "أسابيع",
+      "nA": "غير متاح",
+      "by": "بواسطة"
+    },
+    "nutrition": {
+      "title": "برنامج التغذية",
+      "macros": "المغذيات الكبرى",
+      "totalDay": "إجمالي اليوم",
+      "totalKcal": "1٬650 كيلو سعرة",
+      "coachAdvice": "نصائح التغذية من المدرب",
+      "monday": "الإثنين",
+      "tuesday": "الثلاثاء",
+      "wednesday": "الأربعاء",
+      "thursday": "الخميس",
+      "breakfast": "فطور",
+      "lunch": "غداء",
+      "dinner": "عشاء",
+      "protein": "بروتين",
+      "carbs": "كربوهيدرات",
+      "fats": "دهون"
+    },
+    "profile": {
+      "workoutHistory": "سجل التمارين",
+      "workoutsSub": "0 تمرين",
+      "statistics": "إحصائيات",
+      "last3Months": "آخر 3 أشهر: 0 دقيقة",
+      "goals": "الأهداف",
+      "goalsSub": "تتبع أهدافك",
+      "notifications": "الإشعارات",
+      "notificationsSub": "3 جديدة",
+      "registrations": "تسجيلاتي",
+      "registrationsSub": "البرامج المنضم إليها",
+      "workoutsStat": "تمارين",
+      "followers": "متابعون",
+      "following": "يتابع",
+      "editProfile": "تعديل الملف",
+      "shareProfile": "مشاركة الملف",
+      "thisWeek": "هذا الأسبوع",
+      "duration": "المدة",
+      "volume": "الحجم",
+      "workouts": "تمارين",
+      "upgrade": "الترقية إلى Premium",
+      "logout": "تسجيل الخروج",
+      "userPlaceholder": "مستخدم",
+      "dayMon": "الإثنين",
+      "dayTue": "الثلاثاء",
+      "dayWed": "الأربعاء",
+      "dayThu": "الخميس",
+      "dayFri": "الجمعة",
+      "daySat": "السبت",
+      "daySun": "الأحد",
+      "sessions": "جلسات"
+    },
+    "workout": {
+      "workoutNow": "تمرن الآن",
+      "library": "المكتبة",
+      "startNew": "بدء تمرين جديد",
+      "logWithoutPlan": "تسجيل بدون خطة",
+      "suggested": "تمارين مقترحة",
+      "findPlans": "البحث عن خطط",
+      "browsePlans": "تصفح خطط التمارين المختارة",
+      "createPlan": "إنشاء خطة",
+      "designPlan": "صمم خطة التمارين الخاصة بك",
+      "aiTracking": "تتبع الذكاء الاصطناعي المباشر",
+      "aiSubtitle": "فعّل الكاميرا لتتبع الوضعية",
+      "exerciseLibrary": "مكتبة التمارين",
+      "exploreExercises": "استكشف مئات التمارين",
+      "favorites": "المفضلة",
+      "favoritesSub": "تمارينك المفضلة",
+      "history": "السجل",
+      "historySub": "جلساتك السابقة",
+      "start": "ابدأ"
+    }
+  },
+  "languages": {
+    "en": "الإنجليزية",
+    "fr": "الفرنسية",
+    "ar": "العربية",
+    "es": "الإسبانية",
+    "de": "الألمانية",
+    "title": "اللغة",
+    "changeLanguage": "تغيير اللغة"
+  },
+  "settings": {
+    "title": "الإعدادات"
+  },
+  "home": {
+    "headerTitle": "الرئيسية",
+    "weeklySummary": "ملخصك الأسبوعي",
+    "seeMore": "عرض المزيد",
+    "workouts": "تمارين",
+    "duration": "المدة",
+    "volume": "الحجم",
+    "friendsTitle": "الأرباح مضاعفة، المرح مضاعف!",
+    "addFriends": "إضافة أصدقاء",
+    "myActivities": "أنشطتي",
+    "loadMore": "تحميل المزيد من الأنشطة",
+    "error": "تعذر تحميل الأنشطة.",
+    "emptyTitle": "لا توجد أنشطة",
+    "emptySubtitle": "ابدأ أول تمرين لك لتظهر أنشطتك هنا.",
+    "me": "أنا",
+    "justNow": "الآن",
+    "hoursAgo": "منذ {{hours}} ساعات",
+    "yesterday": "أمس",
+    "durationHours": "{{hours}}س {{minutes}}د",
+    "durationMinutes": "{{minutes}}د",
+    "startNewWorkout": "بدء تمرين جديد"
+  },
+  "auth": {
+    "login": {
+      "title": "تسجيل الدخول إلى حساب FitSphere الخاص بك",
+      "emailPlaceholder": "البريد الإلكتروني",
+      "passwordPlaceholder": "كلمة المرور",
+      "logIn": "تسجيل الدخول",
+      "loggingIn": "جار تسجيل الدخول...",
+      "forgotPassword": "نسيت كلمة المرور؟",
+      "or": "أو",
+      "continueWithGoogle": "المتابعة مع Google",
+      "noAccount": "ليس لديك حساب؟",
+      "signUp": "اشتراك",
+      "errorTitle": "خطأ",
+      "errorFillFields": "يرجى ملء جميع الحقول",
+      "errorInvalidCredentials": "بريد إلكتروني أو كلمة مرور غير صحيحة.",
+      "errorConnection": "خطأ في الاتصال"
+    }
+  },
+  "profile": {
+    "addFriends": {
+      "title": "إضافة أصدقاء",
+      "searchPlaceholder": "البحث بالاسم أو اسم المستخدم...",
+      "empty": "لم يتم العثور على مستخدمين"
+    },
+    "userProfile": {
+      "title": "الملف الشخصي",
+      "workouts": "تمارين",
+      "followers": "متابعون",
+      "following": "متابع",
+      "follow": "متابعة",
+      "message": "رسالة",
+      "recentActivity": "النشاط الأخير",
+      "noActivity": "لا يوجد نشاط حديث"
+    },
+    "settings": {
+      "becomeCoach": "كن مدرباً",
+      "becomeCoachDesc": "انضم إلى فريقنا",
+      "coachRequest": "تتبع طلبي للمدرب",
+      "coachRequestStatus": "قيد المعالجة",
+      "strava": "Strava",
+      "healthConnect": "Health Connect",
+      "googleFit": "Google Fit",
+      "samsungHealth": "Samsung Health",
+      "testStrava": "اختبار API Strava",
+      "monthActivities": "أنشطة الشهر",
+      "rateUs": "قيمنا",
+      "merch": "المتجر",
+      "reddit": "Reddit",
+      "redditValue": "r/Lyfta_App",
+      "whatsapp": "WhatsApp",
+      "whatsappValue": "The Lyfta Hub",
+      "stravaClub": "Strava",
+      "stravaClubValue": "Lyfta Lifting Club"
+    }
+  },
+  "coach": {
+    "drawer": {
+      "title": "مساحة المدرب",
+      "sectionCoaching": "التدريب",
+      "dashboard": "لوحة القيادة",
+      "agenda": "الجدول والجلسات",
+      "sectionManagement": "الإدارة",
+      "clients": "العملاء",
+      "programs": "البرامج",
+      "exercises": "التمارين",
+      "nutrition": "التغذية",
+      "sectionBusiness": "الأعمال",
+      "revenue": "الإيرادات والإحصائيات",
+      "sectionGeneral": "عام",
+      "settings": "الإعدادات",
+      "sportMode": "الوضع الرياضي",
+      "logout": "تسجيل الخروج"
+    },
+    "placeholder": {
+      "comingSoon": "قريباً",
+      "description": "أداة \"{{title}}\" قيد التطوير لتوفير أفضل تجربة تدريب لك.",
+      "backToDashboard": "العودة إلى لوحة القيادة",
+      "agenda": "الجدول والجلسات",
+      "programs": "منشئ البرامج",
+      "library": "مكتبة التمارين",
+      "nutrition": "خطط التغذية",
+      "analytics": "الإيرادات والإحصائيات",
+      "profile": "ملفي المهني",
+      "settings": "الإعدادات",
+      "default": "ميزة"
+    },
+    "tabs": {
+      "home": "الرئيسية",
+      "clients": "العملاء",
+      "feedback": "التقييمات",
+      "programs": "البرامج"
+    },
+    "dashboard": {
+      "greeting": "مرحباً، أيها المدرب",
+      "stats": {
+        "activeClients": "العملاء النشطون",
+        "sessionsPerWeek": "جلسات/أسبوع",
+        "successRate": "معدل النجاح",
+        "monthlyRevenue": "الإيرادات / شهر"
+      },
+      "status": {
+        "done": "مكتملة",
+        "inProgress": "قيد التنفيذ",
+        "upcoming": "قادمة"
+      },
+      "chart": {
+        "title": "مشاركة العملاء",
+        "assiduite": "الحضور",
+        "reussite": "النجاح",
+        "retention": "الاستبقاء"
+      },
+      "sessionsTitle": "جلسات اليوم",
+      "seeAll": "عرض الكل",
+      "quickAccess": "وصول سريع",
+      "alertsTitle": "تنبيهات",
+      "newAlerts": "جديدة",
+      "quickActions": {
+        "clients": "العملاء",
+        "programs": "البرامج",
+        "messages": "الرسائل",
+        "nutrition": "التغذية",
+        "library": "المكتبة"
+      },
+      "sessionTypes": {
+        "musculation": "تدريب القوة",
+        "cardio": "كارديو",
+        "force": "قوة",
+        "hiit": "HIIT"
+      }
+    },
+    "clients": {
+      "title": "عملائي",
+      "subtitle": "المتابعة والبرامج المخصصة",
+      "total": "المجموع",
+      "inProgress": "قيد التقدم",
+      "toContact": "للتواصل",
+      "searchPlaceholder": "ابحث عن عميل...",
+      "filters": {
+        "all": "الكل",
+        "inProgress": "قيد التقدم",
+        "toContact": "للتواصل",
+        "goalReached": "تحقيق الهدف"
+      },
+      "progressLabel": "التقدم العام",
+      "actions": {
+        "program": "برنامج",
+        "progress": "التقدم",
+        "message": "رسالة"
+      },
+      "empty": "لم يتم العثور على عملاء"
+    },
+    "feedback": {
+      "title": "رسائل المدرب",
+      "subtitle": "التقييمات وملاحظات العملاء",
+      "searchPlaceholder": "ابحث عن عميل...",
+      "filters": {
+        "all": "الكل",
+        "unread": "غير مقروء",
+        "pinned": "مثبت",
+        "online": "متصل"
+      },
+      "pinned": "مثبت",
+      "allMessages": "جميع الرسائل",
+      "loading": "جار تحميل الرسائل...",
+      "error": "تعذر تحميل الرسائل.",
+      "errorTitle": "خطأ",
+      "retry": "إعادة المحاولة",
+      "empty": "لم يتم العثور على رسائل",
+      "emptySearch": "جرب فلتراً أو مصطلح بحث مختلف.",
+      "emptyNoMessages": "ليس لديك أي رسائل عملاء بعد."
+    },
+    "programs": {
+      "title": "برامجي",
+      "subtitle": "إدارة خطط التدريب الخاصة بك",
+      "statPrograms": "برامج",
+      "statActiveClients": "عملاء نشطون",
+      "statAvgRating": "معدل التقييم",
+      "searchPlaceholder": "ابحث عن برنامج...",
+      "filters": {
+        "all": "الكل",
+        "musculation": "قوة",
+        "cardio": "كارديو",
+        "nutrition": "تغذية"
+      },
+      "error": "تعذر تحميل البرامج.",
+      "loading": "جار تحميل البرامج...",
+      "retry": "إعادة المحاولة",
+      "empty": "لم يتم العثور على برامج",
+      "level": {
+        "beginner": "مبتدئ",
+        "intermediate": "متوسط",
+        "advanced": "متقدم"
+      },
+      "weeks": "أسبوع",
+      "activeClients": "نشط",
+      "sessions": "جلسات"
+    }
+  }
+}

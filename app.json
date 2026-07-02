@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "front-end",
-    "slug": "front-end",
+    "name": "FitSphere",
+    "slug": "fitsphere",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -40,9 +40,30 @@
           }
         }
       ],
-      "expo-build-properties",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "softInputMode": "adjustResize"
+          }
+        }
+      ],
       "@react-native-community/datetimepicker",
-      "expo-font"
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "L'application a besoin d'accéder à vos photos pour envoyer des images dans le chat.",
+          "cameraPermission": "L'application a besoin d'accéder à votre appareil photo pour prendre des photos et les envoyer."
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "L'application a besoin d'accéder à votre microphone pour enregistrer des messages vocaux."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
@@ -51,7 +72,7 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "a08f12c5-a152-46d2-8fc0-b8a918c86663"
+        "projectId": "e15a27f4-4147-4018-b2b9-50635ba7db7d"
       }
     }
   }

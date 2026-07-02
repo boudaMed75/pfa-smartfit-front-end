@@ -1,5 +1,4 @@
-import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { publicApi, authApi } from '../apiClient';
 import { 
   AuthenticationResponseDTO, 
   RegisterRequestDTO, 
@@ -10,30 +9,7 @@ import {
   OnboardingRegisterRequestDTO,
 } from '../../models/auth';
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:8080';
-const API_URL = `${BASE_URL}/api/v1/auth`;
-
-// Configuration d'une instance Axios
-const api = axios.create({
-  baseURL: API_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-// Intercepteur pour injecter automatiquement le token JWT si disponible
-api.interceptors.request.use(
-  async (config) => {
-    const token = await AsyncStorage.getItem('accessToken');
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
+const PREFIX = '/api/v1/auth';
 
 /**
  * Service pour l'authentification et la gestion des utilisateurs utilisant Axios
@@ -43,7 +19,7 @@ export const authService = {
    * Créer un nouveau compte (Register)
    */
   register: async (request: RegisterRequestDTO): Promise<AuthenticationResponseDTO> => {
-    const response = await api.post<AuthenticationResponseDTO>('/register', request);
+    const response = await publicApi.post<AuthenticationResponseDTO>(`${PREFIX}/register`, request);
     return response.data;
   },
 
@@ -51,7 +27,7 @@ export const authService = {
    * Créer un nouveau compte via le flow Onboarding
    */
   registerOnboarding: async (request: OnboardingRegisterRequestDTO): Promise<AuthenticationResponseDTO> => {
-    const response = await api.post<AuthenticationResponseDTO>('/register-onboarding', request);
+    const response = await publicApi.post<AuthenticationResponseDTO>(`${PREFIX}/register-onboarding`, request);
     return response.data;
   },
 
@@ -59,7 +35,7 @@ export const authService = {
    * Authentifier un utilisateur (Login)
    */
   login: async (request: LoginRequestDTO): Promise<AuthenticationResponseDTO> => {
-    const response = await api.post<AuthenticationResponseDTO>('/login', request);
+    const response = await publicApi.post<AuthenticationResponseDTO>(`${PREFIX}/login`, request);
     return response.data;
   },
 
@@ -67,12 +43,10 @@ export const authService = {
    * Changer le mot de passe
    */
   changePassword: async (userId: string, request: ChangePasswordRequestDTO): Promise<{ message: string }> => {
-    const response = await api.post<{ message: string }>(
-      '/change-password', 
+    const response = await authApi.post<{ message: string }>(
+      `${PREFIX}/change-password`, 
       request, 
-      {
-        params: { userId }
-      }
+      { params: { userId } }
     );
     return response.data;
   },
@@ -81,7 +55,7 @@ export const authService = {
    * Réinitialiser le mot de passe (Forgot password)
    */
   resetPassword: async (email: string): Promise<{ message: string }> => {
-    const response = await api.post<{ message: string }>('/reset-password', { email });
+    const response = await publicApi.post<{ message: string }>(`${PREFIX}/reset-password`, { email });
     return response.data;
   },
 
@@ -89,10 +63,7 @@ export const authService = {
    * Mettre à jour le profil
    */
   updateProfile: async (userId: string, request: UpdateProfileRequestDTO): Promise<any> => {
-    const response = await api.put<any>(
-      `/profile/${userId}`, 
-      request
-    );
+    const response = await authApi.put<any>(`${PREFIX}/profile/${userId}`, request);
     return response.data;
   },
 
@@ -100,7 +71,7 @@ export const authService = {
    * Rafraîchir le token
    */
   refreshToken: async (request: RefreshTokenRequestDTO): Promise<AuthenticationResponseDTO> => {
-    const response = await api.post<AuthenticationResponseDTO>('/refresh-token', request);
+    const response = await authApi.post<AuthenticationResponseDTO>(`${PREFIX}/refresh-token`, request);
     return response.data;
   },
 
@@ -108,7 +79,7 @@ export const authService = {
    * Vérifier si un email existe
    */
   checkEmail: async (email: string): Promise<{ exists: boolean }> => {
-    const response = await api.get<{ exists: boolean }>('/check-email', {
+    const response = await publicApi.get<{ exists: boolean }>(`${PREFIX}/check-email`, {
       params: { email }
     });
     return response.data;
@@ -118,7 +89,7 @@ export const authService = {
    * Obtenir le profil utilisateur
    */
   getUserProfile: async (userId: string): Promise<any> => {
-    const response = await api.get<any>(`/profile/${userId}`);
+    const response = await authApi.get<any>(`${PREFIX}/profile/${userId}`);
     return response.data;
   },
 
@@ -126,7 +97,7 @@ export const authService = {
    * Supprimer le compte
    */
   deleteAccount: async (userId: string, password: string): Promise<{ message: string }> => {
-    const response = await api.delete<{ message: string }>('/delete-account', {
+    const response = await authApi.delete<{ message: string }>(`${PREFIX}/delete-account`, {
       params: { userId },
       data: { password }
     });
@@ -137,12 +108,10 @@ export const authService = {
    * Vérifier le mot de passe actuel
    */
   verifyPassword: async (userId: string, password: string): Promise<{ valid: boolean }> => {
-    const response = await api.post<{ valid: boolean }>(
-      '/verify-password', 
+    const response = await authApi.post<{ valid: boolean }>(
+      `${PREFIX}/verify-password`, 
       { password },
-      {
-        params: { userId }
-      }
+      { params: { userId } }
     );
     return response.data;
   },
@@ -151,12 +120,10 @@ export const authService = {
    * Déconnecter l'utilisateur (Logout)
    */
   logout: async (userId: string): Promise<{ message: string }> => {
-    const response = await api.post<{ message: string }>(
-      '/logout', 
+    const response = await authApi.post<{ message: string }>(
+      `${PREFIX}/logout`, 
       null, 
-      {
-        params: { userId }
-      }
+      { params: { userId } }
     );
     return response.data;
   },

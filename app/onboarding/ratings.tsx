@@ -3,6 +3,7 @@ import { Fonts } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
@@ -28,6 +29,7 @@ export default function RatingsStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
 
   const progressBarStyle = useAnimatedStyle(() => ({
     width: withTiming(`${(14 / 15) * 100}%`, { duration: 400 }),
@@ -85,23 +87,23 @@ export default function RatingsStepScreen() {
         </Animated.View>
 
         <Animated.Text style={styles.title} entering={FadeInDown.delay(500).springify()}>
-          Over <Text style={styles.highlightGreen}>20 000</Text>{'\n'}
-          5 star ratings
+          {t('onboarding.ratings.over')}<Text style={styles.highlightGreen}>{t('onboarding.ratings.count')}</Text>{'\n'}
+          {t('onboarding.ratings.stars')}
         </Animated.Text>
 
         <Animated.Text style={styles.testimonial} entering={FadeInDown.delay(600).springify()}>
-          THE BEST TRAINING APP! Programs for every muscle group, a clear log for weights and reps, and a rest timer between sets. 10 out of 10.
+          {t('onboarding.ratings.review')}
         </Animated.Text>
 
         <Animated.Text style={styles.author} entering={FadeInDown.delay(700).springify()}>
-          — Andres
+          {t('onboarding.ratings.author')}
         </Animated.Text>
 
       </ScrollView>
 
       <View style={styles.footer}>
         <AnimatedTouchable style={styles.continueButton} onPress={handleContinue} delay={900}>
-          <Text style={styles.continueButtonText}>Continue</Text>
+          <Text style={styles.continueButtonText}>{t('onboarding.ratings.continue')}</Text>
         </AnimatedTouchable>
       </View>
     </SafeAreaView>

@@ -23,7 +23,7 @@ export function WorkoutBanner() {
       <View style={styles.buttons}>
         <TouchableOpacity
           style={styles.resumeBtn}
-          onPress={() => router.push('/workout-session')}
+          onPress={() => router.push('/workout/workout-session')}
           activeOpacity={0.7}
         >
           <Ionicons name="play" size={15} color="#1A6BFF" />

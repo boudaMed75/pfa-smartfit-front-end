@@ -2,6 +2,7 @@ import { globalStyles } from '@/constants/globalStyles';
 import { Fonts } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import {
   ScrollView,
@@ -22,13 +23,13 @@ import { useTheme } from '@/context/theme';
 import { onboardingStore } from '@/store/onboardingStore';
 
 const OPTIONS = [
-  { id: 1, label: '1 day a week', subtitle: 'Good' },
-  { id: 2, label: '2 days a week', subtitle: 'Promising' },
-  { id: 3, label: '3 days a week', subtitle: 'Recommended' },
-  { id: 4, label: '4 days a week', subtitle: 'Recommended' },
-  { id: 5, label: '5 days a week', subtitle: 'Recommended' },
-  { id: 6, label: '6 days a week', subtitle: 'Impressive' },
-  { id: 7, label: '7 days a week', subtitle: 'Unstoppable' },
+  { id: 1, days: '1', subtitle: 'Good' },
+  { id: 2, days: '2', subtitle: 'Promising' },
+  { id: 3, days: '3', subtitle: 'Recommended' },
+  { id: 4, days: '4', subtitle: 'Recommended' },
+  { id: 5, days: '5', subtitle: 'Recommended' },
+  { id: 6, days: '6', subtitle: 'Impressive' },
+  { id: 7, days: '7', subtitle: 'Unstoppable' },
 ];
 
 const AnimatedTouchable = ({
@@ -54,6 +55,7 @@ export default function FrequencyStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const progressBarStyle = useAnimatedStyle(() => ({
@@ -88,10 +90,10 @@ export default function FrequencyStepScreen() {
 
       <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: 40 }}>
         <Animated.Text style={styles.title} entering={FadeInDown.delay(400).springify()}>
-          How many days a week would{'\n'}you like to work out?
+          {t('onboarding.frequency.title')}
         </Animated.Text>
         <Animated.Text style={styles.subtitle} entering={FadeInDown.delay(500).springify()}>
-          You can always change it later
+          {t('onboarding.frequency.subtitle')}
         </Animated.Text>
 
         <View style={styles.optionsContainer}>
@@ -116,7 +118,7 @@ export default function FrequencyStepScreen() {
                       isSelected && styles.selectedOptionText,
                     ]}
                   >
-                    {option.label}
+                    {t(`onboarding.frequency.${option.days}`)}
                   </Text>
                   <Text
                     style={[
@@ -124,7 +126,7 @@ export default function FrequencyStepScreen() {
                       isSelected && styles.selectedOptionSubtitle,
                     ]}
                   >
-                    {option.subtitle}
+                    {t(`onboarding.frequency.${option.days}_sub`)}
                   </Text>
                 </TouchableOpacity>
               </Animated.View>
@@ -150,7 +152,7 @@ export default function FrequencyStepScreen() {
               !selectedId && styles.continueButtonTextDisabled,
             ]}
           >
-            Continue
+            {t('onboarding.frequency.continue')}
           </Text>
         </AnimatedTouchable>
       </View>

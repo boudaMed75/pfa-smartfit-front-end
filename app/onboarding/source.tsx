@@ -2,6 +2,7 @@ import { globalStyles } from '@/constants/globalStyles';
 import { Fonts } from '@/constants/theme';
 import { FontAwesome, FontAwesome5, Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
@@ -18,12 +19,13 @@ export default function SourceStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
   const [selectedSource, setSelectedSource] = useState<string | null>(null);
 
   const SOURCES = [
     { 
       id: 'social', 
-      label: 'Facebook/Instagram', 
+      key: 'social',
       icon: () => (
         <View style={{flexDirection: 'row', alignItems: 'center'}}>
           <FontAwesome name="facebook-square" size={18} color="#1877F2" />
@@ -33,32 +35,32 @@ export default function SourceStepScreen() {
     },
     { 
       id: 'friends', 
-      label: 'Friends/family', 
+      key: 'friends',
       icon: () => <Text style={{fontSize: 18}}>👫</Text> 
     },
     { 
       id: 'tiktok', 
-      label: 'Tiktok', 
+      key: 'tiktok',
       icon: () => <FontAwesome5 name="tiktok" size={18} color="#FE2C55" /> 
     },
     { 
       id: 'google', 
-      label: 'Google search', 
+      key: 'google',
       icon: () => <FontAwesome name="google" size={18} color="#DB4437" /> 
     },
     { 
       id: 'news', 
-      label: 'News/article/blog', 
+      key: 'news',
       icon: () => <Ionicons name="newspaper-outline" size={20} color={colors.textMuted} /> 
     },
     { 
       id: 'appstore', 
-      label: 'App store', 
+      key: 'appstore',
       icon: () => <Ionicons name="logo-google-playstore" size={18} color="#0F9D58" /> 
     },
     { 
       id: 'other', 
-      label: 'Other', 
+      key: 'other',
       icon: () => (
         <View style={styles.otherIconContainer}>
           <Ionicons name="ellipsis-horizontal" size={14} color={colors.textMuted} />
@@ -109,7 +111,7 @@ export default function SourceStepScreen() {
       <ScrollView style={styles.content} contentContainerStyle={{ paddingBottom: 40 }}>
         
         <Animated.Text style={styles.title} entering={FadeInDown.delay(400).springify()}>
-          How did you hear about FitSphere?
+          {t('onboarding.source.title')}
         </Animated.Text>
 
         <View style={styles.optionsContainer}>
@@ -126,7 +128,7 @@ export default function SourceStepScreen() {
                   onPress={() => setSelectedSource(source.id)}
                 >
                   <Text style={[styles.optionText, isSelected && styles.selectedOptionText]}>
-                    {source.label}
+                    {t(`onboarding.source.${source.key}`)}
                   </Text>
                   
                   <View style={styles.iconContainer}>
@@ -149,7 +151,7 @@ export default function SourceStepScreen() {
           delay={1200}
         >
           <Text style={[styles.continueButtonText, !selectedSource && styles.continueButtonTextDisabled]}>
-            Continue
+            {t('onboarding.source.continue')}
           </Text>
         </AnimatedTouchable>
       </View>

@@ -4,48 +4,50 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Colors } from '@/constants/theme';
+import { useTranslation } from 'react-i18next';
 
 const { width } = Dimensions.get('window');
 
-const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi'];
+const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday'];
 
 const MEALS: Record<string, { title: string; calories: string; icon: string }[]> = {
-  Lundi: [
-    { title: 'Petit-déjeuner', calories: '450 kcal', icon: '🥣' },
-    { title: 'Déjeuner', calories: '650 kcal', icon: '🥗' },
-    { title: 'Dîner', calories: '550 kcal', icon: '🐟' },
+  monday: [
+    { title: 'breakfast', calories: '450 kcal', icon: '🥣' },
+    { title: 'lunch', calories: '650 kcal', icon: '🥗' },
+    { title: 'dinner', calories: '550 kcal', icon: '🐟' },
   ],
-  Mardi: [
-    { title: 'Petit-déjeuner', calories: '400 kcal', icon: '🍳' },
-    { title: 'Déjeuner', calories: '700 kcal', icon: '🍗' },
-    { title: 'Dîner', calories: '500 kcal', icon: '🥩' },
+  tuesday: [
+    { title: 'breakfast', calories: '400 kcal', icon: '🍳' },
+    { title: 'lunch', calories: '700 kcal', icon: '🍗' },
+    { title: 'dinner', calories: '500 kcal', icon: '🥩' },
   ],
-  Mercredi: [
-    { title: 'Petit-déjeuner', calories: '380 kcal', icon: '🥞' },
-    { title: 'Déjeuner', calories: '620 kcal', icon: '🍝' },
-    { title: 'Dîner', calories: '480 kcal', icon: '🥗' },
+  wednesday: [
+    { title: 'breakfast', calories: '380 kcal', icon: '🥞' },
+    { title: 'lunch', calories: '620 kcal', icon: '🍝' },
+    { title: 'dinner', calories: '480 kcal', icon: '🥗' },
   ],
-  Jeudi: [
-    { title: 'Petit-déjeuner', calories: '420 kcal', icon: '🥑' },
-    { title: 'Déjeuner', calories: '680 kcal', icon: '🌮' },
-    { title: 'Dîner', calories: '520 kcal', icon: '🍱' },
+  thursday: [
+    { title: 'breakfast', calories: '420 kcal', icon: '🥑' },
+    { title: 'lunch', calories: '680 kcal', icon: '🌮' },
+    { title: 'dinner', calories: '520 kcal', icon: '🍱' },
   ],
 };
 
 const MACROS = [
-  { label: 'Protéines', value: '120g', percent: 75, color: Colors.dark.primary },
-  { label: 'Glucides', value: '200g', percent: 60, color: '#FFD700' },
-  { label: 'Lipides', value: '60g', percent: 45, color: '#FF6B6B' },
+  { label: 'protein', value: '120g', percent: 75, color: Colors.dark.primary },
+  { label: 'carbs', value: '200g', percent: 60, color: '#FFD700' },
+  { label: 'fats', value: '60g', percent: 45, color: '#FF6B6B' },
 ];
 
 export default function NutritionScreen() {
+  const { t } = useTranslation();
   const [selectedDay, setSelectedDay] = useState('Lundi');
   const router = useRouter();
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
-        <Text style={styles.pageTitle}>Programme Nutrition</Text>
+        <Text style={styles.pageTitle}>{t('tabs.nutrition.title')}</Text>
 
         {/* Day Tabs */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsContainer}>
@@ -55,7 +57,7 @@ export default function NutritionScreen() {
               style={[styles.tab, selectedDay === day && styles.tabActive]}
               onPress={() => setSelectedDay(day)}
             >
-              <Text style={[styles.tabText, selectedDay === day && styles.tabTextActive]}>{day}</Text>
+              <Text style={[styles.tabText, selectedDay === day && styles.tabTextActive]}>{t(`tabs.nutrition.${day}`)}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -66,7 +68,7 @@ export default function NutritionScreen() {
             <TouchableOpacity key={i} style={styles.mealCard} activeOpacity={0.7}>
               <Text style={styles.mealEmoji}>{meal.icon}</Text>
               <View style={{ flex: 1 }}>
-                <Text style={styles.mealTitle}>{meal.title}</Text>
+                <Text style={styles.mealTitle}>{t(`tabs.nutrition.${meal.title}`)}</Text>
                 <Text style={styles.mealCalories}>{meal.calories}</Text>
               </View>
               <MaterialCommunityIcons name="chevron-right" size={24} color={Colors.dark.textSecondary} />
@@ -76,7 +78,7 @@ export default function NutritionScreen() {
 
         {/* Macros */}
         <View style={styles.macrosCard}>
-          <Text style={styles.sectionTitle}>Macronutriments</Text>
+          <Text style={styles.sectionTitle}>{t('tabs.nutrition.macros')}</Text>
           <View style={styles.macrosRow}>
             {MACROS.map((macro, i) => (
               <View key={i} style={styles.macroGaugeCol}>
@@ -94,7 +96,7 @@ export default function NutritionScreen() {
                   </View>
                 </View>
                 <Text style={styles.macroValue}>{macro.value}</Text>
-                <Text style={styles.macroLabel}>{macro.label}</Text>
+                <Text style={styles.macroLabel}>{t(`tabs.nutrition.${macro.label}`)}</Text>
               </View>
             ))}
           </View>
@@ -104,8 +106,8 @@ export default function NutritionScreen() {
         <View style={styles.totalCard}>
           <MaterialCommunityIcons name="fire" size={28} color={Colors.dark.primary} />
           <View style={{ marginLeft: 14 }}>
-            <Text style={styles.totalLabel}>Total du jour</Text>
-            <Text style={styles.totalValue}>1 650 kcal</Text>
+            <Text style={styles.totalLabel}>{t('tabs.nutrition.totalDay')}</Text>
+            <Text style={styles.totalValue}>{t('tabs.nutrition.totalKcal')}</Text>
           </View>
         </View>
 
@@ -113,10 +115,10 @@ export default function NutritionScreen() {
         <TouchableOpacity 
           style={styles.adviceButton} 
           activeOpacity={0.8}
-          onPress={() => router.push('/nutrition-advice')}
+          onPress={() => router.push('/nutrition/nutrition-advice')}
         >
           <MaterialCommunityIcons name="lightbulb-on" size={24} color="#00ff88" />
-          <Text style={styles.adviceButtonText}>Conseils Nutritionnels du Coach</Text>
+          <Text style={styles.adviceButtonText}>{t('tabs.nutrition.coachAdvice')}</Text>
           <MaterialCommunityIcons name="chevron-right" size={24} color={Colors.dark.textSecondary} />
         </TouchableOpacity>
       </ScrollView>

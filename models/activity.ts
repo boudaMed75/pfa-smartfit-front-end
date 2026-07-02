@@ -32,7 +32,7 @@ export interface WorkoutSetResponseDTO {
 // ─── Performed Exercises ───
 
 export interface PerformedExerciseRequestDTO {
-  exerciseDbId: string;
+  exerciseDbId: number;
   name: string;
   gifUrl?: string;
   sets?: WorkoutSetRequestDTO[];
@@ -40,7 +40,7 @@ export interface PerformedExerciseRequestDTO {
 
 export interface PerformedExerciseResponseDTO {
   id: number;
-  exerciseDbId: string;
+  exerciseDbId: number;
   name: string;
   gifUrl?: string;
   sets: WorkoutSetResponseDTO[];
@@ -49,6 +49,7 @@ export interface PerformedExerciseResponseDTO {
 // ─── Activity Requests ───
 
 export interface WeightliftingActivityRequestDTO {
+  programmeId?: number;
   title: string;
   description?: string;
   startTime: string; // ISO DateTime string
@@ -59,6 +60,7 @@ export interface WeightliftingActivityRequestDTO {
 }
 
 export interface CardioActivityRequestDTO {
+  programmeId?: number;
   title: string;
   description?: string;
   startTime: string; // ISO DateTime string
@@ -77,6 +79,7 @@ export interface CardioActivityRequestDTO {
  */
 export interface WorkoutActivityResponseDTO {
   id: number;
+  programmeId?: number;
   activityType: ActivityType;
   title: string;
   description?: string;
@@ -96,4 +99,21 @@ export interface WorkoutActivityResponseDTO {
   distanceMeters?: number;
   elevationGainMeters?: number;
   averagePace?: number;
+}
+
+// ─── Pagination ───
+
+export interface Page<T> {
+  content: T[];
+  last: boolean;
+  totalPages: number;
+  totalElements: number;
+  size: number;
+  number: number;
+  first: boolean;
+  numberOfElements: number;
+  empty: boolean;
+}
+
+export interface WorkoutActivitySummaryDTO extends WorkoutActivityResponseDTO {
 }

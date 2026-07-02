@@ -81,7 +81,7 @@ function subscribe(listener: Listener) {
 }
 
 function get(): OnboardingData {
-  return { ...data };
+  return data;
 }
 
 function toJSON(): string {

@@ -3,6 +3,7 @@ import { Fonts } from '@/constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import {
   Dimensions,
@@ -25,9 +26,9 @@ import { onboardingStore } from '@/store/onboardingStore';
 const { width } = Dimensions.get('window');
 
 const FOCUS_AREAS = [
-  'Back', 'Arms', 'Shoulders',
-  'Abs', 'Chest', 'Legs',
-  'Glutes', 'Full body',
+  'back', 'arms', 'shoulders',
+  'abs', 'chest', 'legs',
+  'glutes', 'full_body',
 ];
 
 const AnimatedTouchable = ({ onPress, style, children, delay = 0, disabled = false }: any) => (
@@ -42,11 +43,12 @@ export default function FocusStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
   const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
 
   const toggleArea = (area: string) => {
-    if (area === 'Full body') {
-      if (selectedAreas.includes('Full body')) {
+    if (area === 'full_body') {
+      if (selectedAreas.includes('full_body')) {
         setSelectedAreas([]);
       } else {
         setSelectedAreas(FOCUS_AREAS);
@@ -56,8 +58,8 @@ export default function FocusStepScreen() {
 
     let newSelection = [...selectedAreas];
 
-    if (newSelection.includes('Full body')) {
-      newSelection = newSelection.filter(a => a !== 'Full body');
+    if (newSelection.includes('full_body')) {
+      newSelection = newSelection.filter(a => a !== 'full_body');
     }
 
     if (newSelection.includes(area)) {
@@ -66,11 +68,11 @@ export default function FocusStepScreen() {
       newSelection.push(area);
     }
 
-    const allIndividualAreas = FOCUS_AREAS.filter(a => a !== 'Full body');
+    const allIndividualAreas = FOCUS_AREAS.filter(a => a !== 'full_body');
     const hasAll = allIndividualAreas.every(a => newSelection.includes(a));
 
-    if (hasAll && !newSelection.includes('Full body')) {
-      newSelection.push('Full body');
+    if (hasAll && !newSelection.includes('full_body')) {
+      newSelection.push('full_body');
     }
 
     setSelectedAreas(newSelection);
@@ -110,7 +112,7 @@ export default function FocusStepScreen() {
 
       <View style={styles.content}>
         <Animated.Text style={styles.title} entering={FadeInDown.delay(400).springify()}>
-          Choose your focus areas
+          {t('onboarding.focus.title')}
         </Animated.Text>
 
         <Animated.View style={styles.pillsContainer} entering={FadeInDown.delay(500).springify()}>
@@ -124,7 +126,7 @@ export default function FocusStepScreen() {
                 activeOpacity={0.7}
               >
                 <Text style={[styles.pillText, isSelected ? styles.pillTextSelected : styles.pillTextUnselected]}>
-                  {area}
+                  {t(`onboarding.focus.${area}`)}
                 </Text>
               </TouchableOpacity>
             );
@@ -150,7 +152,7 @@ export default function FocusStepScreen() {
 
           {!isAnySelected && (
             <Animated.View style={styles.overlayNote} entering={FadeIn.delay(700)}>
-              <Text style={styles.noteText}>Select an area to highlight</Text>
+              <Text style={styles.noteText}>{t('onboarding.focus.subtitle')}</Text>
             </Animated.View>
           )}
         </View>
@@ -165,7 +167,7 @@ export default function FocusStepScreen() {
           delay={1000}
         >
           <Text style={[styles.continueButtonText, selectedAreas.length === 0 && styles.continueButtonTextDisabled]}>
-            Continue
+            {t('onboarding.focus.continue')}
           </Text>
         </AnimatedTouchable>
       </View>

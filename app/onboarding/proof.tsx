@@ -3,6 +3,7 @@ import { Fonts } from '@/constants/theme';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
@@ -29,6 +30,7 @@ export default function ProofStepScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   const router = useRouter();
+  const { t } = useTranslation();
 
   const progressBarStyle = useAnimatedStyle(() => ({
     width: withTiming(`${(13 / 15) * 100}%`, { duration: 400 }),
@@ -61,16 +63,16 @@ export default function ProofStepScreen() {
       <View style={styles.content}>
         
         <Animated.Text style={styles.smallGreenTitle} entering={FadeInDown.delay(300).springify()}>
-          You're in the right place!
+          {t('onboarding.proof.title')}
         </Animated.Text>
         
         <Animated.Text style={styles.mainTitle} entering={FadeInDown.delay(400).springify()}>
-          FitSphere has logged over{'\n'}
-          <Text style={styles.highlightGreen}>20 million sets</Text>
+          {t('onboarding.proof.logged')}{'\n'}
+          <Text style={styles.highlightGreen}>{t('onboarding.proof.sets')}</Text>
         </Animated.Text>
         
         <Animated.Text style={styles.subtitle} entering={FadeInDown.delay(500).springify()}>
-          At FitSphere, it's all about helping you stay consistent, set personal records, and see real progress.
+          {t('onboarding.proof.description')}
         </Animated.Text>
 
         {/* Graphic Area */}
@@ -89,8 +91,8 @@ export default function ProofStepScreen() {
           <Animated.View style={[styles.floatingCard, styles.cardLeft]} entering={FadeInDown.delay(800).springify()}>
             <Ionicons name="flame" size={24} color="#FFA000" />
             <View style={{ marginLeft: 8 }}>
-              <Text style={styles.floatingCardLabel}>STREAK</Text>
-              <Text style={styles.floatingCardValue}>50</Text>
+              <Text style={styles.floatingCardLabel}>{t('onboarding.proof.streak')}</Text>
+              <Text style={styles.floatingCardValue}>{t('onboarding.proof.streakVal')}</Text>
             </View>
           </Animated.View>
 
@@ -98,8 +100,8 @@ export default function ProofStepScreen() {
           <Animated.View style={[styles.floatingCard, styles.cardRight]} entering={FadeInDown.delay(1000).springify()}>
             <MaterialCommunityIcons name="medal" size={24} color="#FFD700" />
             <View style={{ marginLeft: 8 }}>
-              <Text style={styles.floatingCardLabel}>PR</Text>
-              <Text style={styles.floatingCardValue}>225<Text style={{fontSize: 12}}>lbs</Text></Text>
+              <Text style={styles.floatingCardLabel}>{t('onboarding.proof.pr')}</Text>
+              <Text style={styles.floatingCardValue}>{t('onboarding.proof.prVal')}<Text style={{fontSize: 12}}>{t('onboarding.proof.prUnit')}</Text></Text>
             </View>
           </Animated.View>
 
@@ -110,7 +112,7 @@ export default function ProofStepScreen() {
       {/* Footer */}
       <View style={styles.footer}>
         <AnimatedTouchable style={styles.continueButton} onPress={handleContinue} delay={1200}>
-          <Text style={styles.continueButtonText}>Continue</Text>
+          <Text style={styles.continueButtonText}>{t('onboarding.proof.continue')}</Text>
         </AnimatedTouchable>
       </View>
 

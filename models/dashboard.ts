@@ -18,6 +18,13 @@ export interface UpdateProfileInfoDTO {
   frequenceEntrainementHebdomadaire?: number;
   momentPrefereEntrainement?: string; // MATIN, APRES_MIDI, SOIR
   regimeAlimentaire?: string; // NORMAL, VEGETARIEN, VEGAN, etc.
+  firstName?: string;
+  lastName?: string;
+  bio?: string;
+  instagram?: string;
+  youtube?: string;
+  tiktok?: string;
+  website?: string;
 }
 
 /**
@@ -57,6 +64,11 @@ export interface Sportif {
   taille?: number;
   objectif?: string;
   niveau?: string;
+  bio?: string;
+  instagramUrl?: string;
+  youtubeUrl?: string;
+  tiktokUrl?: string;
+  websiteUrl?: string;
   // Autres champs selon les besoins
 }
 
