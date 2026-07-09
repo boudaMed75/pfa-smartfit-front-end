@@ -4,6 +4,8 @@ import { sessionService } from '@/services/sessionService';
 import { resolveWebSocketUrl } from '../networkConfig';
 import {
   ChatMessageDto,
+  CallSignalDto,
+  CallSignalHandler,
   MessageReceivedHandler,
   MessageType,
   MessagingConnectionHandler,
@@ -30,22 +32,30 @@ export interface MessagingSocketConnectOptions {
 
 class MessagingSocketService {
   private client: Client | null = null;
-  private subscription: StompSubscription | null = null;
+  private subscriptions: StompSubscription[] = [];
+  private listeners: Set<MessageReceivedHandler> = new Set();
+  private callListeners: Set<CallSignalHandler> = new Set();
   private pendingQueue: ChatMessageDto[] = [];
   private isConnected = false;
   private intentionalDisconnect = false;
 
   async connect(options: MessagingSocketConnectOptions): Promise<void> {
-    // If already connected with same config, skip
+    // Add listener to the set
+    if (options.onMessageReceived) {
+      this.listeners.add(options.onMessageReceived);
+    }
+
+    // If already connected with same config, skip reconnecting
     if (this.client?.active && this.isConnected) {
-      console.log('[STOMP] Already connected, skipping reconnect.');
+      console.log('[STOMP] Already connected, listener added.');
+      options.onConnected?.();
       return;
     }
 
     // Deactivate old client cleanly before creating a new one
     if (this.client) {
-      this.subscription?.unsubscribe();
-      this.subscription = null;
+      this.subscriptions.forEach((sub) => sub.unsubscribe());
+      this.subscriptions = [];
       this.intentionalDisconnect = true;
       await this.client.deactivate();
       this.client = null;
@@ -73,7 +83,7 @@ class MessagingSocketService {
         if (Platform.OS === 'web') {
           return new WebSocket(WS_URL);
         }
-        return new WebSocket(WS_URL, [], {
+        return new (WebSocket as any)(WS_URL, [], {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -94,16 +104,33 @@ class MessagingSocketService {
         console.log('[STOMP] ✅ Connected!');
         this.isConnected = true;
 
-        const destination = options.subscribeDestination || DEFAULT_PRIVATE_QUEUE;
-        this.subscription = this.client?.subscribe(destination, (message: IMessage) => {
+        const handleMsg = (message: IMessage) => {
           if (!message.body) return;
           try {
             const parsed = JSON.parse(message.body) as ChatMessageDto;
-            options.onMessageReceived(normalizeMessageMediaUrls(parsed));
+            const normalized = normalizeMessageMediaUrls(parsed);
+            this.listeners.forEach((listener) => listener(normalized));
           } catch (e) {
             console.error('[STOMP] Failed to parse message body', e);
           }
-        }) || null;
+        };
+
+        const handleCallSignal = (message: IMessage) => {
+          if (!message.body) return;
+          try {
+            const parsed = JSON.parse(message.body) as CallSignalDto;
+            this.callListeners.forEach((listener) => listener(parsed));
+          } catch (e) {
+            console.error('[STOMP] Failed to parse call signal body', e);
+          }
+        };
+
+        // Subscribe to incoming messages, sent confirmations, and call signals
+        this.subscriptions = [
+          this.client?.subscribe('/user/queue/messages', handleMsg),
+          this.client?.subscribe('/user/queue/messages/sent', handleMsg),
+          this.client?.subscribe('/user/queue/calls', handleCallSignal),
+        ].filter(Boolean) as StompSubscription[];
 
         options.onConnected?.();
 
@@ -118,7 +145,7 @@ class MessagingSocketService {
       onDisconnect: () => {
         console.warn('[STOMP] ⚠️ Disconnected.');
         this.isConnected = false;
-        this.subscription = null;
+        this.subscriptions = [];
         options.onDisconnected?.();
       },
       onStompError: (frame) => {
@@ -151,10 +178,20 @@ class MessagingSocketService {
     this.client.activate();
   }
 
-  disconnect(): void {
+  disconnect(handler?: MessageReceivedHandler): void {
+    if (handler) {
+      this.listeners.delete(handler);
+      if (this.listeners.size > 0) {
+        console.log(`[STOMP] Listener removed. Still ${this.listeners.size} active listener(s).`);
+        return;
+      }
+    } else {
+      this.listeners.clear();
+    }
+
     this.intentionalDisconnect = true;
-    this.subscription?.unsubscribe();
-    this.subscription = null;
+    this.subscriptions.forEach((sub) => sub.unsubscribe());
+    this.subscriptions = [];
     this.isConnected = false;
 
     if (this.client) {
@@ -200,6 +237,17 @@ class MessagingSocketService {
       console.warn('[STOMP] Not connected yet, queuing message:', payload.type);
       this.pendingQueue.push(payload);
     }
+  }
+
+  addCallListener(handler: CallSignalHandler): () => void {
+    this.callListeners.add(handler);
+    return () => {
+      this.removeCallListener(handler);
+    };
+  }
+
+  removeCallListener(handler: CallSignalHandler): void {
+    this.callListeners.delete(handler);
   }
 }
 

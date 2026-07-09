@@ -25,16 +25,38 @@ export default function WorkoutFinishScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
   
-  const durationSec = typeof params.duration === 'string' ? parseInt(params.duration) : 1620; // 27m par défaut si non fourni
+  const rawDuration = params.duration ? (Array.isArray(params.duration) ? params.duration[0] : params.duration) : undefined;
+  const durationSec = rawDuration ? parseInt(rawDuration.toString(), 10) : 1620; // 27m par défaut si non fourni
   const durationLabel = (() => {
-    const m = Math.floor(durationSec / 60);
-    const h = Math.floor(m / 60);
-    if (h > 0) return `${h}h ${m % 60}m`;
-    return `${m}m`;
+    const h = Math.floor(durationSec / 3600);
+    const m = Math.floor((durationSec % 3600) / 60);
+    const s = durationSec % 60;
+    if (h > 0) return `${h}h ${m}m ${s}s`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
   })();
 
-  const now = new Date();
-  const dateLabel = `Today at ${now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+  const rawStartTime = params.startTime ? (Array.isArray(params.startTime) ? params.startTime[0] : params.startTime) : undefined;
+  const rawEndTime = params.endTime ? (Array.isArray(params.endTime) ? params.endTime[0] : params.endTime) : undefined;
+  const capturedStartTime = rawStartTime ? new Date(rawStartTime.toString()).toISOString() : new Date(Date.now() - durationSec * 1000).toISOString();
+  const capturedEndTime = rawEndTime ? new Date(rawEndTime.toString()).toISOString() : new Date().toISOString();
+
+  const rawVolume = params.volume ? (Array.isArray(params.volume) ? params.volume[0] : params.volume) : undefined;
+  const totalVolume = rawVolume ? parseFloat(rawVolume.toString()) : (() => {
+    let vol = 0;
+    const exs = workoutStore.getExercises();
+    exs.forEach(e => {
+      e.sets.forEach(s => {
+        if (s.done) {
+          vol += (parseFloat(s.kg) || 0) * (parseInt(s.reps) || 0);
+        }
+      });
+    });
+    return vol;
+  })();
+
+  const captureDate = new Date(capturedStartTime);
+  const dateLabel = `${captureDate.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })} à ${captureDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
 
   const [workoutTitle, setWorkoutTitle] = useState('Morning Workout');
   const [workoutNotes, setWorkoutNotes] = useState('');
@@ -51,9 +73,10 @@ export default function WorkoutFinishScreen() {
       const payload: WeightliftingActivityRequestDTO = {
         title: workoutTitle || 'Workout',
         description: workoutNotes,
-        startTime: new Date(Date.now() - durationSec * 1000).toISOString(),
-        endTime: new Date().toISOString(),
+        startTime: capturedStartTime,
+        endTime: capturedEndTime,
         status: ActivityStatus.COMPLETED,
+        totalVolumeKg: Math.round(totalVolume),
         programmeId: params.programmeId ? Number(params.programmeId) : undefined,
         exercises: exs.map(e => {
           const doneSets = e.sets.filter(s => s.done);
@@ -166,6 +189,12 @@ export default function WorkoutFinishScreen() {
             <Text style={styles.dropdownLabel}>{durationLabel}</Text>
             <MaterialCommunityIcons name="chevron-down" size={20} color={colors.text} style={styles.dropdownArrow} />
           </TouchableOpacity>
+
+          {/* Volume Row */}
+          <View style={styles.dropdownRow}>
+            <MaterialCommunityIcons name="weight-kilogram" size={20} color={colors.text} />
+            <Text style={styles.dropdownLabel}>{Math.round(totalVolume)} kg volume total</Text>
+          </View>
         </Animated.View>
 
         <Animated.View entering={FadeInDown.delay(400).duration(400)}>

@@ -27,22 +27,70 @@ const LEVEL_CONFIG: Record<string, { color: string; bg: string }> = {
   [Level.AVANCE]: { color: '#FF6B6B', bg: '#FF6B6B20' },
 };
 
-const FILTERS = [
-  { key: 'Tous', labelKey: 'coach.programs.filters.all' },
-  { key: TypeProgramme.PRISE_DE_MASSE, labelKey: 'coach.programs.filters.priseMasse' },
-  { key: TypeProgramme.PERTE_DE_POIDS, labelKey: 'coach.programs.filters.pertePoids' },
-  { key: TypeProgramme.REMISE_EN_FORME, labelKey: 'coach.programs.filters.remiseForme' },
-  { key: TypeProgramme.ENDURANCE, labelKey: 'coach.programs.filters.endurance' },
-  { key: TypeProgramme.FORCE, labelKey: 'coach.programs.filters.force' },
+const FITNESS_COVER_BY_TYPE: Record<string, string[]> = {
+  [TypeProgramme.PRISE_DE_MASSE]: [
+    'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1000&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=1000&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=1000&auto=format&fit=crop',
+  ],
+  [TypeProgramme.PERTE_DE_POIDS]: [
+    'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=1000&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1599058917212-d750089bc07e?q=80&w=1000&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?q=80&w=1000&auto=format&fit=crop',
+  ],
+  [TypeProgramme.FORCE]: [
+    'https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?q=80&w=1000&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?q=80&w=1000&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1540497077202-7c8a3999166f?q=80&w=1000&auto=format&fit=crop',
+  ],
+  [TypeProgramme.ENDURANCE]: [
+    'https://images.unsplash.com/photo-1574680096145-d05b474e2155?q=80&w=1000&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=1000&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1599058917212-d750089bc07e?q=80&w=1000&auto=format&fit=crop',
+  ],
+  [TypeProgramme.REMISE_EN_FORME]: [
+    'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?q=80&w=1000&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=1000&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?q=80&w=1000&auto=format&fit=crop',
+  ],
+};
+
+const DEFAULT_FITNESS_IMAGES = [
+  'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1000&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=1000&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=1000&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1599058917212-d750089bc07e?q=80&w=1000&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?q=80&w=1000&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?q=80&w=1000&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1574680096145-d05b474e2155?q=80&w=1000&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?q=80&w=1000&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=1000&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1540497077202-7c8a3999166f?q=80&w=1000&auto=format&fit=crop',
 ];
-const FITNESS_IMAGES = [
-  'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?q=80&w=2070&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=2070&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1526506114701-1d5d1c210d79?q=80&w=2070&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1541534741688-6078c6bfb5c5?q=80&w=2070&auto=format&fit=crop'
-];
+
+function getProgramCoverImage(program: ProgramSummaryDto): string {
+  if (program.imageUrl && program.imageUrl.trim() !== '') {
+    return program.imageUrl;
+  }
+  const type = program.typeProgramme || program.category;
+  const list = (type && FITNESS_COVER_BY_TYPE[type]) ? FITNESS_COVER_BY_TYPE[type] : DEFAULT_FITNESS_IMAGES;
+  const idx = (Number(program.id) || 0) % list.length;
+  return list[idx];
+}
+
+function formatTypeProgramme(type?: string): string {
+  if (!type) return 'Entraînement complet';
+  switch (type) {
+    case TypeProgramme.PRISE_DE_MASSE: return 'Prise de masse';
+    case TypeProgramme.PERTE_DE_POIDS: return 'Perte de poids';
+    case TypeProgramme.REMISE_EN_FORME: return 'Remise en forme';
+    case TypeProgramme.ENDURANCE: return 'Endurance & Cardio';
+    case TypeProgramme.FORCE: return 'Force & Puissance';
+    case TypeProgramme.FLEXIBILITE: return 'Flexibilité & Mobilité';
+    case TypeProgramme.PERSONNALISE: return 'Programme Personnalisé';
+    default: return type.replace(/_/g, ' ');
+  }
+}
 
 function ProgramCard({ program, colors, router }: { program: ProgramSummaryDto; colors: any; router: any }) {
   const { t } = useTranslation();
@@ -62,50 +110,63 @@ function ProgramCard({ program, colors, router }: { program: ProgramSummaryDto; 
     <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
       <TouchableOpacity
         style={[styles.card, { borderColor: colors.border }]}
-        activeOpacity={0.8}
+        activeOpacity={0.85}
         onPress={() => router.push({ pathname: '/(coach)/programme/program-detail', params: { id: String(program.id) } })}
       >
-        <Image source={{ uri: program.imageUrl || FITNESS_IMAGES[(program.id || 0) % FITNESS_IMAGES.length] }} style={styles.cardImage} contentFit="cover" />
+        <Image source={{ uri: getProgramCoverImage(program) }} style={styles.cardImage} contentFit="cover" />
         <View style={styles.cardOverlay} />
 
         <View style={styles.cardTop}>
-          <View style={[styles.levelBadge, { backgroundColor: levelCfg.bg }]}>
-            <Text style={[styles.levelBadgeText, { color: levelCfg.color }]}>
+          <View style={styles.topBadgesLeft}>
+            <View style={[styles.levelBadge, { backgroundColor: levelCfg.bg }]}>
+              <Text style={[styles.levelBadgeText, { color: levelCfg.color }]}>
                 {program.level === Level.DEBUTANT ? t('coach.programs.level.beginner') : program.level === Level.INTERMEDIAIRE ? t('coach.programs.level.intermediate') : program.level === Level.AVANCE ? t('coach.programs.level.advanced') : program.level}
-            </Text>
+              </Text>
+            </View>
+            <View style={styles.durationBadge}>
+              <Ionicons name="time-outline" size={13} color="#fff" />
+              <Text style={styles.durationText}>{program.durationWeeks} {t('coach.programs.weeks')}</Text>
+            </View>
           </View>
-          <View style={styles.durationBadge}>
-            <Ionicons name="time-outline" size={12} color="#fff" />
-            <Text style={styles.durationText}>{program.durationWeeks} {t('coach.programs.weeks')}</Text>
+
+          <View style={styles.quickActions}>
+            <TouchableOpacity 
+              style={styles.quickActionBtn} 
+              onPress={(e) => {
+                e.stopPropagation();
+                router.push({ pathname: '/(coach)/programme/edit-program', params: { id: String(program.id) } });
+              }}
+            >
+              <MaterialCommunityIcons name="pencil" size={17} color="#fff" />
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.quickActionBtn}
+              onPress={(e) => {
+                e.stopPropagation();
+              }}
+            >
+              <MaterialCommunityIcons name="account-plus" size={17} color="#fff" />
+            </TouchableOpacity>
           </View>
         </View>
 
         <View style={styles.cardBottom}>
-          <Text style={styles.programTitle}>{program.title}</Text>
+          <Text style={styles.programTitle} numberOfLines={2}>{program.title}</Text>
 
           <View style={styles.statsRowCard}>
             <View style={styles.statItemCard}>
-              <Ionicons name="star" size={13} color="#FFA000" />
-              <Text style={styles.statTextCard}>{program.rating ?? 0} ({program.reviewsCount ?? 0})</Text>
+              <MaterialCommunityIcons name="dumbbell" size={16} color="#00FF88" />
+              <Text style={styles.statTextCard}>{program.sessionsCount ?? 0} séances / exercices</Text>
             </View>
             <View style={styles.statItemCard}>
-              <MaterialCommunityIcons name="account-group" size={13} color="#fff" />
-              <Text style={styles.statTextCard}>{program.activeClients ?? 0} {t('coach.programs.activeClients')}</Text>
+              <MaterialCommunityIcons name="account-group" size={16} color="#00BFFF" />
+              <Text style={styles.statTextCard}>{program.activeClients ?? 0} sportifs suivis</Text>
             </View>
             <View style={styles.statItemCard}>
-              <MaterialCommunityIcons name="calendar-check" size={13} color="#fff" />
-              <Text style={styles.statTextCard}>{program.sessionsCount ?? 0} {t('coach.programs.sessions')}</Text>
+              <MaterialCommunityIcons name="target" size={16} color="#FFB800" />
+              <Text style={styles.statTextCard}>{formatTypeProgramme(program.typeProgramme || program.category)}</Text>
             </View>
           </View>
-        </View>
-
-        <View style={styles.quickActions}>
-          <TouchableOpacity style={styles.quickActionBtn} onPress={() => router.push({ pathname: '/(coach)/programme/edit-program', params: { id: String(program.id) } })}>
-            <MaterialCommunityIcons name="pencil-outline" size={16} color="#fff" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.quickActionBtn}>
-            <MaterialCommunityIcons name="account-plus-outline" size={16} color="#fff" />
-          </TouchableOpacity>
         </View>
       </TouchableOpacity>
     </Animated.View>
@@ -119,7 +180,6 @@ export default function CoachProgramsScreen() {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const { t } = useTranslation();
-  const [activeFilter, setActiveFilter] = useState('Tous');
   const [programs, setPrograms] = useState<ProgramSummaryDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -150,11 +210,21 @@ export default function CoachProgramsScreen() {
   }, [search]);
 
   const safePrograms = Array.isArray(programs) ? programs : [];
-  const filtered = safePrograms.filter(p => activeFilter === 'Tous' || p.typeProgramme === activeFilter);
+  const filtered = safePrograms.filter(p => {
+    if (search && search.trim() !== '') {
+      const q = search.trim().toLowerCase();
+      const matchTitle = String(p.title || '').toLowerCase().includes(q);
+      const matchCat = String(p.category || '').toLowerCase().includes(q);
+      const matchType = String(p.typeProgramme || '').toLowerCase().includes(q);
+      const matchGoal = String((p as any).goal || '').toLowerCase().includes(q);
+      if (!matchTitle && !matchCat && !matchType && !matchGoal) {
+        return false;
+      }
+    }
+    return true;
+  });
   const totalClients = safePrograms.reduce((s, p) => s + (p.activeClients ?? 0), 0);
-  const averageRating = programs.length
-    ? (programs.reduce((s, p) => s + (p.rating ?? 0), 0) / programs.length).toFixed(1)
-    : '0.0';
+  const totalSessions = safePrograms.reduce((s, p) => s + (p.sessionsCount ?? 0), 0);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -183,14 +253,14 @@ export default function CoachProgramsScreen() {
             <Text style={[styles.statValue, { color: '#00BFFF' }]}>{totalClients}</Text>
             <Text style={styles.statLabel}>{t('coach.programs.statActiveClients')}</Text>
           </View>
-          <View style={[styles.statCard, { borderColor: '#FFD70040' }]}>
-            <Text style={[styles.statValue, { color: '#FFD700' }]}>{averageRating}</Text>
-            <Text style={styles.statLabel}>{t('coach.programs.statAvgRating')}</Text>
+          <View style={[styles.statCard, { borderColor: '#FFB80040' }]}>
+            <Text style={[styles.statValue, { color: '#FFB800' }]}>{totalSessions}</Text>
+            <Text style={styles.statLabel}>Séances / Exercices</Text>
           </View>
         </View>
 
         <View style={styles.searchBar}>
-          <MaterialCommunityIcons name="magnify" size={20} color={colors.textMuted} />
+          <MaterialCommunityIcons name="magnify" size={22} color={colors.textSecondary} />
           <TextInput
             style={styles.searchInput}
             placeholder={t('coach.programs.searchPlaceholder')}
@@ -199,28 +269,11 @@ export default function CoachProgramsScreen() {
             onChangeText={setSearch}
           />
           {search.length > 0 && (
-            <TouchableOpacity onPress={() => setSearch('')}>
-              <MaterialCommunityIcons name="close-circle" size={18} color={colors.textMuted} />
+            <TouchableOpacity onPress={() => setSearch('')} style={{ padding: 4 }}>
+              <MaterialCommunityIcons name="close-circle" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filtersRow}
-          contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
-        >
-          {FILTERS.map(f => (
-            <TouchableOpacity
-              key={f.key}
-              style={[styles.filterChip, activeFilter === f.key && styles.filterChipActive]}
-              onPress={() => setActiveFilter(f.key)}
-            >
-              <Text style={[styles.filterChipText, activeFilter === f.key && styles.filterChipTextActive]}>{t(f.labelKey)}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
 
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -235,12 +288,12 @@ export default function CoachProgramsScreen() {
         >
           {loading ? (
             <View style={styles.emptyState}>
-              <ActivityIndicator color={colors.primary} />
+              <ActivityIndicator size="large" color={colors.primary} />
               <Text style={styles.emptyText}>{t('coach.programs.loading')}</Text>
             </View>
           ) : error ? (
             <View style={styles.emptyState}>
-              <MaterialCommunityIcons name="alert-circle-outline" size={48} color={colors.textMuted} />
+              <MaterialCommunityIcons name="alert-circle-outline" size={52} color={colors.textMuted} />
               <Text style={styles.emptyText}>{error}</Text>
               <TouchableOpacity style={styles.retryBtn} onPress={() => loadPrograms(search)}>
                 <Text style={styles.retryText}>{t('coach.programs.retry')}</Text>
@@ -248,7 +301,7 @@ export default function CoachProgramsScreen() {
             </View>
           ) : filtered.length === 0 ? (
             <View style={styles.emptyState}>
-              <MaterialCommunityIcons name="clipboard-search-outline" size={48} color={colors.textMuted} />
+              <MaterialCommunityIcons name="clipboard-search-outline" size={52} color={colors.textMuted} />
               <Text style={styles.emptyText}>{t('coach.programs.empty')}</Text>
             </View>
           ) : (
@@ -261,7 +314,7 @@ export default function CoachProgramsScreen() {
           activeOpacity={0.9}
           onPress={() => router.push('/(coach)/programme/create-program')}
         >
-          <MaterialCommunityIcons name="plus" size={30} color="#0D1317" />
+          <MaterialCommunityIcons name="plus" size={32} color="#0D1317" />
         </TouchableOpacity>
       </SafeAreaView>
     </View>
@@ -282,68 +335,75 @@ const makeStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
       shadowOpacity: 0.15, shadowRadius: 40, elevation: 10,
     },
     header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 40, paddingBottom: 16 },
-    title: { fontSize: 28, fontFamily: Fonts.bold, marginBottom: 2 },
+    title: { fontSize: 28, fontFamily: Fonts.bold, marginBottom: 4 },
     subtitle: { fontSize: 13, fontFamily: Fonts.medium },
-    statsRow: { flexDirection: 'row', paddingHorizontal: 20, gap: 10, marginBottom: 16 },
+    statsRow: { flexDirection: 'row', paddingHorizontal: 20, gap: 12, marginBottom: 16 },
     statCard: {
       flex: 1, backgroundColor: colors.backgroundSecondary,
-      borderRadius: 12, padding: 12, alignItems: 'center',
-      borderWidth: 1, borderColor: '#00FF8830',
+      borderRadius: 14, paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center',
+      borderWidth: 1, borderColor: '#00FF8840',
+      shadowColor: '#00FF88', shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1, shadowRadius: 6, elevation: 3,
     },
-    statValue: { fontSize: 20, fontFamily: Fonts.bold, color: colors.primary },
-    statLabel: { fontSize: 11, color: colors.textMuted, fontFamily: Fonts.medium, marginTop: 2 },
+    statValue: { fontSize: 22, fontFamily: Fonts.bold, color: colors.primary },
+    statLabel: { fontSize: 12, color: colors.textSecondary, fontFamily: Fonts.medium, marginTop: 4, textAlign: 'center' },
     searchBar: {
       flexDirection: 'row', alignItems: 'center',
       backgroundColor: colors.backgroundSecondary,
-      marginHorizontal: 20, borderRadius: 12, paddingHorizontal: 14,
-      paddingVertical: 10, borderWidth: 1, borderColor: colors.border, marginBottom: 12,
+      marginHorizontal: 20, borderRadius: 14, paddingHorizontal: 16,
+      paddingVertical: 12, borderWidth: 1, borderColor: colors.border, marginBottom: 14,
     },
-    searchInput: { flex: 1, marginLeft: 8, color: colors.text, fontFamily: Fonts.regular, fontSize: 14 },
-    filtersRow: { flexGrow: 0, marginBottom: 12 },
-    filterChip: {
-      paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20,
-      backgroundColor: colors.backgroundSecondary, borderWidth: 1, borderColor: colors.border,
-    },
-    filterChipActive: { backgroundColor: '#00FF8820', borderColor: '#00FF88' },
-    filterChipText: { fontSize: 13, color: colors.textMuted, fontFamily: Fonts.medium },
-    filterChipTextActive: { color: '#00FF88' },
+    searchInput: { flex: 1, marginLeft: 10, color: colors.text, fontFamily: Fonts.regular, fontSize: 15 },
     scrollContent: { paddingHorizontal: 20, paddingBottom: 110, gap: 20 },
     card: {
-      height: 210, borderRadius: 20, overflow: 'hidden',
+      height: 240, borderRadius: 20, overflow: 'hidden',
       borderWidth: 1, position: 'relative',
+      shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3, shadowRadius: 8, elevation: 6,
     },
     cardImage: { ...StyleSheet.absoluteFillObject },
-    cardOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.48)' },
-    cardTop: { flexDirection: 'row', gap: 8, padding: 14 },
-    levelBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+    cardOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(11,16,20,0.58)' },
+    cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 14, zIndex: 2 },
+    topBadgesLeft: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+    levelBadge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 },
     levelBadgeText: { fontSize: 11, fontFamily: Fonts.bold },
     durationBadge: {
-      flexDirection: 'row', alignItems: 'center', gap: 4,
-      backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12,
+      flexDirection: 'row', alignItems: 'center', gap: 5,
+      backgroundColor: 'rgba(0,0,0,0.65)', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14,
+      borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)'
     },
     durationText: { color: '#fff', fontSize: 11, fontFamily: Fonts.bold },
-    cardBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 14 },
-    programTitle: { color: '#fff', fontSize: 20, fontFamily: Fonts.bold, marginBottom: 8 },
-    statsRowCard: { flexDirection: 'row', gap: 14 },
-    statItemCard: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-    statTextCard: { color: '#fff', fontSize: 12, fontFamily: Fonts.medium },
+    cardBottom: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 16, zIndex: 2 },
+    programTitle: { 
+      color: '#FFFFFF', fontSize: 21, fontFamily: Fonts.bold, marginBottom: 10,
+      textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 
+    },
+    statsRowCard: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
+    statItemCard: {
+      flexDirection: 'row', alignItems: 'center', gap: 6,
+      backgroundColor: 'rgba(0, 0, 0, 0.7)',
+      paddingHorizontal: 11, paddingVertical: 6, borderRadius: 12,
+      borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)'
+    },
+    statTextCard: { color: '#FFFFFF', fontSize: 13, fontFamily: Fonts.medium },
     quickActions: {
-      position: 'absolute', top: 14, right: 14, flexDirection: 'row', gap: 6,
+      flexDirection: 'row', gap: 8,
     },
     quickActionBtn: {
-      width: 32, height: 32, borderRadius: 16,
-      backgroundColor: 'rgba(0,0,0,0.45)',
+      width: 36, height: 36, borderRadius: 18,
+      backgroundColor: 'rgba(0,0,0,0.65)',
+      borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)',
       justifyContent: 'center', alignItems: 'center',
     },
-    emptyState: { alignItems: 'center', paddingTop: 60, gap: 12 },
-    emptyText: { color: colors.textMuted, fontFamily: Fonts.medium, fontSize: 16, textAlign: 'center' },
-    retryBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.primary },
-    retryText: { color: '#0D1317', fontFamily: Fonts.bold, fontSize: 13 },
+    emptyState: { alignItems: 'center', paddingTop: 60, gap: 14 },
+    emptyText: { color: colors.textSecondary, fontFamily: Fonts.medium, fontSize: 16, textAlign: 'center' },
+    retryBtn: { paddingHorizontal: 20, paddingVertical: 12, borderRadius: 14, backgroundColor: colors.primary },
+    retryText: { color: '#0D1317', fontFamily: Fonts.bold, fontSize: 14 },
     fab: {
-      position: 'absolute', bottom: 20, right: 20,
-      width: 60, height: 60, borderRadius: 30,
+      position: 'absolute', bottom: 24, right: 20,
+      width: 62, height: 62, borderRadius: 31,
       backgroundColor: '#00FF88', justifyContent: 'center', alignItems: 'center',
-      shadowColor: '#00FF88', shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.45, shadowRadius: 12, elevation: 10,
+      shadowColor: '#00FF88', shadowOffset: { width: 0, height: 6 },
+      shadowOpacity: 0.45, shadowRadius: 14, elevation: 12,
     },
   });

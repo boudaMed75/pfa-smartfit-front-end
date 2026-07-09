@@ -35,6 +35,10 @@ export interface PerformedExerciseRequestDTO {
   exerciseDbId: number;
   name: string;
   gifUrl?: string;
+  target?: string;
+  bodyPart?: string;
+  equipment?: string;
+  secondaryMuscles?: string[];
   sets?: WorkoutSetRequestDTO[];
 }
 
@@ -43,6 +47,10 @@ export interface PerformedExerciseResponseDTO {
   exerciseDbId: number;
   name: string;
   gifUrl?: string;
+  target?: string;
+  bodyPart?: string;
+  equipment?: string;
+  secondaryMuscles?: string[];
   sets: WorkoutSetResponseDTO[];
 }
 
@@ -56,6 +64,7 @@ export interface WeightliftingActivityRequestDTO {
   endTime?: string;  // ISO DateTime string
   status: ActivityStatus | string;
   caloriesBurned?: number;
+  totalVolumeKg?: number;
   exercises?: PerformedExerciseRequestDTO[];
 }
 

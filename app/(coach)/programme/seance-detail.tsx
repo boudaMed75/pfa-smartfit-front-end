@@ -6,11 +6,12 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme } from '@/context/theme';
 import { Fonts } from '@/constants/theme';
 import { seanceEntrainementCoachService } from '@/api-service/coach-service/seanceEntrainementCoachService';
+import { exerciceReferenceCoachService } from '@/api-service/coach-service/exerciceReferenceCoachService';
 import { SeanceEntrainementDto } from '@/models/seanceEntrainement';
 import ReAnimated, { FadeInDown } from 'react-native-reanimated';
 
 export default function SeanceDetailScreen() {
-  const { id, seanceData } = useLocalSearchParams();
+  const { id, seanceData, isClientSession } = useLocalSearchParams();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -23,19 +24,30 @@ export default function SeanceDetailScreen() {
     if (seance) {
       router.push({
         pathname: '/programme/add-exercice',
-        params: { seanceId: seance.id, seanceData: JSON.stringify(seance) }
+        params: { seanceId: seance.id, seanceData: JSON.stringify(seance), isClientSession: String(isClientSession || '') }
       });
     }
   };
 
   useEffect(() => {
-    console.log("SeanceDetailScreen params: ", { id, seanceData: seanceData ? 'present' : 'missing' });
+    console.log("SeanceDetailScreen params: ", { id, seanceData: seanceData ? 'present' : 'missing', isClientSession });
     if (id) {
       loadSeance();
     } else if (seanceData) {
       try {
         const parsed = JSON.parse(String(seanceData));
-        setSeance(parsed);
+        if (isClientSession === 'true') {
+          setSeance({
+            id: parsed.id,
+            titre: parsed.seanceTitre || 'Séance client',
+            description: parsed.remarqueCoach || parsed.seanceDescription || '',
+            dureeEstimeeMinutes: parsed.seanceDureeMinutes || 0,
+            exercices: parsed.exercices || [],
+            jourSemaine: parsed.jourSemaine ? (['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'].indexOf(parsed.jourSemaine) + 1) : 1
+          });
+        } else {
+          setSeance(parsed);
+        }
         setLoading(false);
       } catch (e) {
         setLoading(false);
@@ -45,13 +57,26 @@ export default function SeanceDetailScreen() {
       setLoading(false);
       setErrorMsg("Aucun ID de séance fourni.");
     }
-  }, [id, seanceData]);
+  }, [id, seanceData, isClientSession]);
 
   const loadSeance = async () => {
     try {
       setLoading(true);
       setErrorMsg(null);
-      const data = await seanceEntrainementCoachService.getSeance(String(id));
+      let data: any;
+      if (isClientSession === 'true') {
+        const clientSeance = await seanceEntrainementCoachService.getSeancePlanifieeById(String(id));
+        data = {
+          id: clientSeance.id,
+          titre: clientSeance.seanceTitre || 'Séance client',
+          description: clientSeance.remarqueCoach || clientSeance.seanceDescription || '',
+          dureeEstimeeMinutes: clientSeance.seanceDureeMinutes || 0,
+          exercices: clientSeance.exercices || [],
+          jourSemaine: clientSeance.jourSemaine ? (['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'].indexOf(clientSeance.jourSemaine) + 1) : 1
+        };
+      } else {
+        data = await seanceEntrainementCoachService.getSeance(String(id));
+      }
       console.log("Seance loaded successfully: ", data);
       setSeance(data);
     } catch (error: any) {
@@ -60,10 +85,35 @@ export default function SeanceDetailScreen() {
       // Fallback in case of backend failure and data was passed
       if (seanceData) {
         try {
-          setSeance(JSON.parse(String(seanceData)));
+          const parsed = JSON.parse(String(seanceData));
+          if (isClientSession === 'true') {
+            setSeance({
+              id: parsed.id,
+              titre: parsed.seanceTitre || 'Séance client',
+              description: parsed.remarqueCoach || parsed.seanceDescription || '',
+              dureeEstimeeMinutes: parsed.seanceDureeMinutes || 0,
+              exercices: parsed.exercices || [],
+              jourSemaine: parsed.jourSemaine ? (['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'].indexOf(parsed.jourSemaine) + 1) : 1
+            });
+          } else {
+            setSeance(parsed);
+          }
         } catch(e) {}
       }
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteExercice = async (exId: string, e: any) => {
+    e.stopPropagation();
+    try {
+      setLoading(true);
+      await exerciceReferenceCoachService.delete(exId);
+      await loadSeance();
+    } catch (error) {
+      console.error("Erreur suppression exercice", error);
+      alert("Impossible de supprimer cet exercice.");
       setLoading(false);
     }
   };
@@ -101,7 +151,7 @@ export default function SeanceDetailScreen() {
         {/* Header Section */}
         <View style={styles.headerContainer}>
           <ImageBackground 
-            source={{ uri: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop' }} 
+            source={{ uri: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=1000&auto=format&fit=crop' }} 
             style={styles.headerImage}
           >
             <View style={styles.overlay} />
@@ -177,7 +227,10 @@ export default function SeanceDetailScreen() {
                     <Text style={[styles.exerciseName, { color: colors.text }]}>{ex.nom}</Text>
                     <Text style={[styles.exerciseMuscle, { color: colors.textMuted }]}>{ex.muscleCible}</Text>
                   </View>
-                  <View style={styles.exerciseAction}>
+                  <View style={[styles.exerciseAction, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+                    <TouchableOpacity onPress={(e) => handleDeleteExercice(ex.id, e)} style={{ padding: 6 }}>
+                      <MaterialCommunityIcons name="trash-can-outline" size={20} color="#FF5252" />
+                    </TouchableOpacity>
                     <MaterialCommunityIcons name="chevron-right" size={24} color={colors.textMuted} />
                   </View>
                 </TouchableOpacity>

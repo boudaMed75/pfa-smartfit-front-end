@@ -3,7 +3,7 @@ import { useTheme } from '@/context/theme';
 import { useAuth } from '@/context/auth';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -23,6 +23,9 @@ import { CoachSummaryDto } from '@/models/coachClient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConversationItem, ConversationRow, SectionDivider } from '@/components/messages/MessageComponents';
 import { messagingApiService } from '@/api-service/messaging/messagingApiService';
+import { messagingSocketService } from '@/api-service/messaging/messagingSocketService';
+import { SimulatedCallModal } from '@/components/messages/SimulatedCallModal';
+import { CallSignalDto } from '@/api-service/messaging/messaging.types';
 
 const FILTERS = ['Tous', 'Non lus', 'Épinglés', 'En ligne'];
 
@@ -68,6 +71,18 @@ export default function ClientMessagesScreen() {
   const [coachModalVisible, setCoachModalVisible] = useState(false);
   const [coaches, setCoaches] = useState<CoachSummaryDto[]>([]);
   const [loadingCoaches, setLoadingCoaches] = useState(false);
+  const [incomingCall, setIncomingCall] = useState<CallSignalDto | null>(null);
+
+  useEffect(() => {
+    const removeCallListener = messagingSocketService.addCallListener((signal) => {
+      if (signal.type === 'INITIATE') {
+        setIncomingCall(signal);
+      } else if (signal.type === 'END' || signal.type === 'REJECT') {
+        setIncomingCall(null);
+      }
+    });
+    return () => removeCallListener();
+  }, []);
 
   const openNewChat = useCallback(() => {
     setCoachModalVisible(true);
@@ -116,7 +131,21 @@ export default function ClientMessagesScreen() {
       };
 
       void loadConversations();
-    }, [])
+
+      if (user?.id) {
+        const handleMsg = () => {
+          void loadConversations();
+        };
+        void messagingSocketService.connect({
+          currentUserId: user.id,
+          onMessageReceived: handleMsg,
+          subscribeDestination: '/user/queue/messages',
+        });
+        return () => {
+          messagingSocketService.disconnect(handleMsg);
+        };
+      }
+    }, [user?.id, user?.isCoach])
   );
 
   const totalUnread = conversations.reduce((s, c) => s + c.unread, 0);
@@ -340,6 +369,19 @@ export default function ClientMessagesScreen() {
           </View>
         </View>
       </Modal>
+
+      {incomingCall && (
+        <SimulatedCallModal
+          visible={!!incomingCall}
+          onClose={() => setIncomingCall(null)}
+          coachName={incomingCall.callerName || 'Appel entrant'}
+          coachAvatar={incomingCall.callerAvatar || 'https://ui-avatars.com/api/?name=User'}
+          callType={incomingCall.callType || 'audio'}
+          channelName={incomingCall.channelName}
+          recipientId={incomingCall.callerId}
+          isIncoming={true}
+        />
+      )}
     </View>
   );
 }

@@ -265,7 +265,14 @@
         "seeAll": "See all",
         "personalRecords": "Personal Records",
         "yourBestLifts": "Your best lifts",
-        "oneRepMax": "1 Rep Max"
+        "oneRepMax": "1 Rep Max",
+        "defaultGoalTitle": "1 Workout per week",
+        "defaultGoalProgress": "0 / 1 completed",
+        "musclesSubtitle": "API Data: Integrated Body Parts & Target Muscles",
+        "all": "All",
+        "targetCount": "{{count}} target muscles",
+        "noTargets": "No specific target muscles",
+        "apiRecentSessions": "Recent API sessions & muscles worked"
       },
       "measuresList": {
         "bodyWeight": "Body weight",
@@ -533,7 +540,9 @@
         "pertePoids": "Weight Loss",
         "remiseForme": "Fitness",
         "endurance": "Endurance",
-        "force": "Strength"
+        "force": "Strength",
+        "flexibilite": "Flexibility",
+        "personnalise": "Custom"
       },
       "level": {
         "beginner": "Beginner",

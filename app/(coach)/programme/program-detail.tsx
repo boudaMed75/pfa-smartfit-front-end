@@ -97,10 +97,10 @@ const LEVEL_LABELS: Record<string, string> = {
   [Level.AVANCE]: 'Avance',
 };
 
-const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop';
+const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=1000&auto=format&fit=crop';
 
 
-const TABS = ['Séances', 'Clients', 'Statistiques'];
+const TABS = ['Séances Clients', 'Inscrits & Demandes', 'Modèles Programme', 'Statistiques'];
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -114,6 +114,8 @@ export default function CoachProgramDetailScreen() {
   const [inscrits, setInscrits] = useState<InscriptionCoachResponse[]>([]);
   const [demandes, setDemandes] = useState<InscriptionCoachResponse[]>([]);
   const [seances, setSeances] = useState<SeanceEntrainementDto[]>([]);
+  const [plannings, setPlannings] = useState<any[]>([]);
+  const [selectedClientFilter, setSelectedClientFilter] = useState<string>('TOUS');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -136,19 +138,57 @@ export default function CoachProgramDetailScreen() {
       const data = await programmeSportifCoachService.getMonProgramme(String(id));
       setProgram(data);
       
-      const [sportifs, requests, fetchedSeances] = await Promise.all([
+      const [sportifs, requests, fetchedSeances, fetchedPlannings] = await Promise.all([
         programmeSportifCoachService.getSportifsInscrits(String(id)),
         programmeSportifCoachService.getDemandesInscription(String(id)),
-        seanceEntrainementCoachService.getSeancesByProgramme(String(id))
+        seanceEntrainementCoachService.getSeancesByProgramme(String(id)),
+        seanceEntrainementCoachService.getPlanningsDuProgramme(String(id)).catch(() => [])
       ]);
       setInscrits(sportifs || []);
       setDemandes(requests || []);
       setSeances(fetchedSeances || []);
+      setPlannings(fetchedPlannings || []);
     } catch (err: any) {
       setError(err.serverMessage || err.message || 'Impossible de charger le programme.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGeneratePlanningForClient = async (inscriptionId: string) => {
+    try {
+      setLoading(true);
+      await seanceEntrainementCoachService.genererPlanningComplet(inscriptionId);
+      Alert.alert('Succès', 'Le planning a été généré automatiquement avec succès !');
+      await loadProgram();
+    } catch (err: any) {
+      setLoading(false);
+      Alert.alert('Erreur', err.serverMessage || err.message || 'Erreur lors de la génération du planning.');
+    }
+  };
+
+  const handleValidateClientSeance = async (seancePlanifieeId: string) => {
+    try {
+      await seanceEntrainementCoachService.validerSeancePlanifiee(seancePlanifieeId);
+      Alert.alert('Succès', 'Séance validée pour le client !');
+      loadProgram();
+    } catch (err: any) {
+      Alert.alert('Erreur', err.serverMessage || 'Impossible de valider la séance.');
+    }
+  };
+
+  const handleDeleteClientSeance = (seancePlanifieeId: string) => {
+    Alert.alert('Supprimer', 'Voulez-vous vraiment supprimer cette séance du planning de ce client ?', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Supprimer', style: 'destructive', onPress: async () => {
+        try {
+          await seanceEntrainementCoachService.supprimerSeancePlanifiee(seancePlanifieeId);
+          loadProgram();
+        } catch (err: any) {
+          Alert.alert('Erreur', err.serverMessage || 'Impossible de supprimer la séance planifiée');
+        }
+      }}
+    ]);
   };
 
   // Seance Methods
@@ -214,11 +254,81 @@ export default function CoachProgramDetailScreen() {
 
   const handleTraitementDemande = async (inscriptionId: string, statut: StatutInscription) => {
     try {
-      await inscriptionsCoachService.traiterInscription(inscriptionId, { statut });
+      if (statut === StatutInscription.REFUSEE) {
+        await inscriptionsCoachService.refuserDefinitivement(inscriptionId);
+      } else {
+        await inscriptionsCoachService.traiterInscription(inscriptionId, { statut });
+      }
       loadProgram();
     } catch (err: any) {
       Alert.alert("Erreur", err.serverMessage || "Erreur lors du traitement de la demande");
     }
+  };
+
+  const handleAccepterEtGenererDates = async (inscriptionId: string) => {
+    try {
+      setLoading(true);
+      try {
+        await inscriptionsCoachService.accepterSansNegociation(inscriptionId, "Programme et séances acceptés directement par le coach sans négociation.");
+      } catch (e) {
+        try {
+          await inscriptionsCoachService.traiterInscription(inscriptionId, { statut: StatutInscription.ACTIVE });
+        } catch (err) {
+          await inscriptionsCoachService.traiterInscription(inscriptionId, { statut: StatutInscription.NEGOCIATION_SPORTIF });
+        }
+      }
+      try {
+        await seanceEntrainementCoachService.genererPlanningComplet(inscriptionId);
+      } catch (e) {
+        console.log("Planning info ou déjà généré:", e);
+      }
+      Alert.alert('Succès', 'Demande acceptée directement et dates du planning générées automatiquement avec succès !');
+      await loadProgram();
+    } catch (err: any) {
+      setLoading(false);
+      Alert.alert('Erreur', err.serverMessage || err.message || 'Erreur lors de l\'acceptation ou de la génération des dates.');
+      loadProgram();
+    }
+  };
+
+  const handleAccepterSansNegociation = async (inscriptionId: string) => {
+    try {
+      setLoading(true);
+      await inscriptionsCoachService.accepterSansNegociation(inscriptionId, "Programme et séances acceptés directement par le coach sans négociation.");
+      try {
+        await seanceEntrainementCoachService.genererPlanningComplet(inscriptionId);
+      } catch (e) {
+        console.log("Planning info ou déjà généré:", e);
+      }
+      Alert.alert('Succès', 'Le programme, les séances et les dates ont été acceptés et générés directement avec succès !');
+      await loadProgram();
+    } catch (err: any) {
+      setLoading(false);
+      Alert.alert('Erreur', err.serverMessage || err.message || "Erreur lors de l'acceptation sans négociation.");
+      loadProgram();
+    }
+  };
+
+  const handleRefuserDemande = (inscriptionId: string) => {
+    Alert.alert(
+      "Refuser la demande",
+      "Voulez-vous vraiment refuser cette demande d'inscription ?",
+      [
+        { text: "Annuler", style: "cancel" },
+        { 
+          text: "Refuser", 
+          style: "destructive", 
+          onPress: async () => {
+            try {
+              await inscriptionsCoachService.refuserDefinitivement(inscriptionId);
+              loadProgram();
+            } catch (err: any) {
+              Alert.alert("Erreur", err.serverMessage || "Impossible de refuser l'inscription");
+            }
+          }
+        }
+      ]
+    );
   };
 
   const handleOpenValidateDates = (inscription: InscriptionCoachResponse) => {
@@ -378,18 +488,6 @@ export default function CoachProgramDetailScreen() {
             </View>
             <Text style={styles.heroTitle}>{prog.title}</Text>
             <Text style={styles.heroSubtitle}>{prog.subtitle}</Text>
-
-            {/* Rating */}
-            <View style={styles.ratingRow}>
-              {[1,2,3,4,5].map(s => (
-                <Ionicons
-                  key={s}
-                  name={s <= Math.round(prog.rating) ? 'star' : 'star-outline'}
-                  size={14} color="#FFA000"
-                />
-              ))}
-              <Text style={styles.ratingText}>{prog.rating} · {prog.reviews} avis</Text>
-            </View>
           </Animated.View>
         </ImageBackground>
       </Animated.View>
@@ -450,24 +548,13 @@ export default function CoachProgramDetailScreen() {
             </View>
             <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
             <View style={styles.statBox}>
-              <Text style={[styles.statValue, { color: colors.primary }]}>{prog.completionRate}%</Text>
-              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Taux réussite</Text>
+              <Text style={[styles.statValue, { color: colors.primary }]}>{seances.length}</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Séances</Text>
             </View>
             <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
             <View style={styles.statBox}>
-              <Text style={[styles.statValue, { color: '#FFD700' }]}>{prog.rating}</Text>
-              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Note moy.</Text>
-            </View>
-          </ReAnimated.View>
-
-          {/* Completion progress bar */}
-          <ReAnimated.View entering={FadeInDown.delay(220).duration(400)} style={[styles.progressCard, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
-            <View style={styles.progressHeader}>
-              <Text style={[styles.progressTitle, { color: colors.text }]}>Taux de complétion global</Text>
-              <Text style={[styles.progressPct, { color: colors.primary }]}>{prog.completionRate}%</Text>
-            </View>
-            <View style={[styles.progressBg, { backgroundColor: colors.card }]}>
-              <View style={[styles.progressFill, { width: `${prog.completionRate}%` }]} />
+              <Text style={[styles.statValue, { color: '#00BFFF' }]}>{prog.daysPerWeek}j</Text>
+              <Text style={[styles.statLabel, { color: colors.textMuted }]}>Par semaine</Text>
             </View>
           </ReAnimated.View>
 
@@ -511,63 +598,146 @@ export default function CoachProgramDetailScreen() {
           {/* Tab content */}
           {activeTab === 0 && (
             <View style={styles.section}>
-              {/* Section header */}
               <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: colors.text }]}>{seances.length} séances</Text>
-                <TouchableOpacity style={[styles.addBtn, { backgroundColor: colors.primary }]} onPress={handleOpenCreateSeance}>
-                  <MaterialCommunityIcons name="plus" size={18} color="#0D1317" />
-                  <Text style={styles.addBtnText}>Ajouter</Text>
-                </TouchableOpacity>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Séances personnalisées par client</Text>
               </View>
 
-              {/* Workout cards */}
-              {seances.map((w, index) => (
-                <ReAnimated.View key={w.id} entering={FadeInDown.delay(360 + index * 80).duration(350)}>
+              {/* Client Filter Bar */}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 16 }}>
+                <TouchableOpacity
+                  style={[
+                    styles.clientFilterBtn,
+                    selectedClientFilter === 'TOUS' && { backgroundColor: colors.primary, borderColor: colors.primary },
+                    { borderColor: colors.border }
+                  ]}
+                  onPress={() => setSelectedClientFilter('TOUS')}
+                >
+                  <Text style={[styles.clientFilterText, selectedClientFilter === 'TOUS' ? { color: '#000', fontFamily: Fonts.bold } : { color: colors.textSecondary }]}>
+                    Tous les clients ({inscrits.length})
+                  </Text>
+                </TouchableOpacity>
+
+                {inscrits.map(client => (
                   <TouchableOpacity
-                    style={[styles.workoutCard, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
-                    activeOpacity={0.78}
-                    onPress={() => router.push({ pathname: '/(coach)/programme/seance-detail', params: { id: w.id, seanceData: JSON.stringify(w) } })}
+                    key={client.id}
+                    style={[
+                      styles.clientFilterBtn,
+                      selectedClientFilter === client.id && { backgroundColor: colors.primary, borderColor: colors.primary },
+                      { borderColor: colors.border }
+                    ]}
+                    onPress={() => setSelectedClientFilter(client.id)}
                   >
-                    {/* Day indicator */}
-                    <View style={[styles.dayBadge, { backgroundColor: colors.primary + '22' }]}>
-                      <Text style={{ fontSize: 11, color: colors.primary, fontWeight: 'bold' }}></Text>
-                    </View>
-
-                    {/* Image thumbnail */}
-                    <View style={styles.workoutThumb}>
-                      <View style={[styles.workoutThumbImg, { backgroundColor: colors.card, justifyContent: 'center', alignItems: 'center' }]}>
-                        <MaterialCommunityIcons name="dumbbell" size={24} color={colors.textMuted} />
-                      </View>
-                    </View>
-
-                    {/* Info */}
-                    <View style={styles.workoutInfo}>
-                      <Text style={[styles.workoutDay, { color: colors.textMuted }]}>Jour {w.jourSemaine || '-'}</Text>
-                      <Text style={[styles.workoutTitle, { color: colors.text }]} numberOfLines={1}>{w.titre}</Text>
-                      <View style={styles.workoutMeta}>
-                        <View style={styles.workoutMetaItem}>
-                          <MaterialCommunityIcons name="dumbbell" size={12} color={colors.textMuted} />
-                          <Text style={[styles.workoutMetaText, { color: colors.textMuted }]}>{w.exercices?.length || 0} exercices</Text>
-                        </View>
-                        <View style={styles.workoutMetaItem}>
-                          <MaterialCommunityIcons name="clock-outline" size={12} color={colors.textMuted} />
-                          <Text style={[styles.workoutMetaText, { color: colors.textMuted }]}>{w.dureeEstimeeMinutes || '-'} min</Text>
-                        </View>
-                      </View>
-                    </View>
-
-                    {/* Actions */}
-                    <View style={styles.workoutActions}>
-                      <TouchableOpacity style={[styles.workoutActionBtn, { backgroundColor: colors.card }]} onPress={() => handleOpenEditSeance(w)}>
-                        <MaterialCommunityIcons name="pencil-outline" size={16} color={colors.primary} />
-                      </TouchableOpacity>
-                      <TouchableOpacity style={[styles.workoutActionBtn, { backgroundColor: colors.card }]} onPress={() => handleDeleteSeance(w.id)}>
-                        <MaterialCommunityIcons name="delete-outline" size={16} color="#FF6B6B" />
-                      </TouchableOpacity>
-                    </View>
+                    <Text style={[styles.clientFilterText, selectedClientFilter === client.id ? { color: '#000', fontFamily: Fonts.bold } : { color: colors.textSecondary }]}>
+                      {client.sportifNomComplet}
+                    </Text>
                   </TouchableOpacity>
-                </ReAnimated.View>
-              ))}
+                ))}
+              </ScrollView>
+
+              {inscrits.length === 0 ? (
+                <View style={{ padding: 24, alignItems: 'center', backgroundColor: colors.backgroundSecondary, borderRadius: 12, borderWidth: 1, borderColor: colors.border }}>
+                  <MaterialCommunityIcons name="account-group-outline" size={40} color={colors.textMuted} />
+                  <Text style={{ color: colors.text, fontFamily: Fonts.semiBold, fontSize: 16, marginTop: 12 }}>Aucun client inscrit</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 13, textAlign: 'center', marginTop: 4 }}>
+                    Dès qu'un sportif s'inscrit, vous pourrez lui attribuer et personnaliser ses séances ici.
+                  </Text>
+                </View>
+              ) : (
+                inscrits
+                  .filter(c => selectedClientFilter === 'TOUS' || selectedClientFilter === c.id)
+                  .map(client => {
+                    const clientPlanning = plannings.find(p => p.inscriptionId === client.id);
+                    const clientSeances = clientPlanning?.seancesPlanifiees || [];
+
+                    return (
+                      <View key={client.id} style={{ marginBottom: 24, padding: 16, backgroundColor: colors.backgroundSecondary, borderRadius: 16, borderWidth: 1, borderColor: colors.border }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                            <View style={[styles.clientAvatar, { backgroundColor: '#00BFFF20' }]}>
+                              <Text style={[styles.clientAvatarText, { color: '#00BFFF' }]}>{client.sportifNomComplet?.charAt(0).toUpperCase() || '?'}</Text>
+                            </View>
+                            <View style={{ marginLeft: 10 }}>
+                              <Text style={{ color: colors.text, fontFamily: Fonts.bold, fontSize: 16 }}>{client.sportifNomComplet}</Text>
+                              <Text style={{ color: colors.textMuted, fontSize: 12 }}>{clientSeances.length} séance(s) planifiée(s)</Text>
+                            </View>
+                          </View>
+                        </View>
+
+                        {clientSeances.length === 0 ? (
+                          <View style={{ padding: 16, backgroundColor: colors.card, borderRadius: 12, alignItems: 'center', marginTop: 8 }}>
+                            <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 12, textAlign: 'center' }}>
+                              Ce client n'a pas encore de planning personnalisé.
+                            </Text>
+                            <TouchableOpacity
+                              style={{ backgroundColor: colors.primary, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                              onPress={() => handleGeneratePlanningForClient(client.id)}
+                            >
+                              <MaterialCommunityIcons name="lightning-bolt" size={18} color="#000" />
+                              <Text style={{ color: '#000', fontFamily: Fonts.bold, fontSize: 13 }}>Générer planning automatique</Text>
+                            </TouchableOpacity>
+                          </View>
+                        ) : (
+                          <View style={{ gap: 10, marginTop: 8 }}>
+                            {clientSeances.map((sp: any) => (
+                              <View key={sp.id} style={{ padding: 12, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border }}>
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                                    <View style={{ backgroundColor: colors.primary + '20', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
+                                      <Text style={{ color: colors.primary, fontSize: 11, fontFamily: Fonts.bold }}>{sp.jourSemaine || 'Jour ?'}</Text>
+                                    </View>
+                                    <Text style={{ color: colors.textMuted, fontSize: 12 }}>{sp.heurePrevue ? sp.heurePrevue.substring(0, 5) : ''}</Text>
+                                  </View>
+                                  <View style={{ backgroundColor: sp.estValidee ? '#00FF8820' : '#FFD70020', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 }}>
+                                    <Text style={{ color: sp.estValidee ? '#00FF88' : '#FFD700', fontSize: 11, fontFamily: Fonts.bold }}>
+                                      {sp.estValidee ? 'Validée' : 'En attente'}
+                                    </Text>
+                                  </View>
+                                </View>
+
+                                <Text style={{ color: colors.text, fontFamily: Fonts.semiBold, fontSize: 15, marginBottom: 4 }}>{sp.seanceTitre}</Text>
+                                <Text style={{ color: colors.textMuted, fontSize: 12, marginBottom: 8 }}>
+                                  {sp.exercices?.length || 0} exercice(s) • {sp.seanceDureeMinutes || 0} min
+                                </Text>
+
+                                {sp.remarqueCoach ? (
+                                  <Text style={{ color: colors.textSecondary, fontSize: 12, fontStyle: 'italic', marginBottom: 8, backgroundColor: colors.background, padding: 6, borderRadius: 6 }}>
+                                    💬 "{sp.remarqueCoach}"
+                                  </Text>
+                                ) : null}
+
+                                <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+                                  <TouchableOpacity
+                                    style={{ flex: 1, backgroundColor: colors.primary + '20', paddingVertical: 8, borderRadius: 8, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6 }}
+                                    onPress={() => router.push({ pathname: '/(coach)/programme/seance-detail', params: { id: sp.id, seanceData: JSON.stringify(sp), isClientSession: 'true' } })}
+                                  >
+                                    <MaterialCommunityIcons name="dumbbell" size={16} color={colors.primary} />
+                                    <Text style={{ color: colors.primary, fontFamily: Fonts.semiBold, fontSize: 12 }}>Gérer exercices</Text>
+                                  </TouchableOpacity>
+
+                                  {!sp.estValidee && (
+                                    <TouchableOpacity
+                                      style={{ backgroundColor: '#00FF8820', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }}
+                                      onPress={() => handleValidateClientSeance(sp.id)}
+                                    >
+                                      <MaterialCommunityIcons name="check" size={16} color="#00FF88" />
+                                    </TouchableOpacity>
+                                  )}
+
+                                  <TouchableOpacity
+                                    style={{ backgroundColor: '#FF6B6B20', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }}
+                                    onPress={() => handleDeleteClientSeance(sp.id)}
+                                  >
+                                    <MaterialCommunityIcons name="delete-outline" size={16} color="#FF6B6B" />
+                                  </TouchableOpacity>
+                                </View>
+                              </View>
+                            ))}
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })
+              )}
             </View>
           )}
 
@@ -616,29 +786,39 @@ export default function CoachProgramDetailScreen() {
                           </View>
                         )}
 
-                        <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+                        <View style={{ gap: 8, marginTop: 16 }}>
+                          {/* Bouton principal : Accepter & Générer les dates automatiquement */}
                           <TouchableOpacity 
-                            style={{ flex: 1, backgroundColor: colors.card, paddingVertical: 10, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: colors.border }}
-                            onPress={() => router.push({ pathname: '/(coach)/programme/inscription-detail', params: { id: d.id, programmeId: id } })}
+                            style={{ backgroundColor: colors.primary, paddingVertical: 12, borderRadius: 12, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 }}
+                            onPress={() => handleAccepterEtGenererDates(d.id)}
                           >
-                            <Text style={{ color: '#FF6B6B', fontFamily: Fonts.semiBold, fontSize: 13 }}>Refuser</Text>
+                            <MaterialCommunityIcons name="lightning-bolt" size={18} color="#000" />
+                            <Text style={{ color: '#000', fontFamily: Fonts.bold, fontSize: 13 }}>Accepter & Générer dates</Text>
                           </TouchableOpacity>
-                          
-                          {prog.modePlanification === 'DATES_FLEXIBLES' ? (
+
+                          {/* Ligne secondaire : Accepter sans négociation, Négocier dates, Refuser */}
+                          <View style={{ flexDirection: 'row', gap: 8 }}>
                             <TouchableOpacity 
-                              style={{ flex: 1, backgroundColor: colors.primary, paddingVertical: 10, borderRadius: 10, alignItems: 'center' }}
+                              style={{ flex: 1.2, backgroundColor: '#00FF8820', paddingVertical: 10, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: '#00FF88' }}
+                              onPress={() => handleAccepterSansNegociation(d.id)}
+                            >
+                              <Text style={{ color: '#00FF88', fontFamily: Fonts.semiBold, fontSize: 11, textAlign: 'center' }}>Accepter direct</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity 
+                              style={{ flex: 1, backgroundColor: colors.card, paddingVertical: 10, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: colors.border }}
                               onPress={() => router.push({ pathname: '/(coach)/programme/inscription-detail', params: { id: d.id, programmeId: id } })}
                             >
-                              <Text style={{ color: '#000', fontFamily: Fonts.semiBold, fontSize: 13 }}>Gérer les dates</Text>
+                              <Text style={{ color: colors.textSecondary, fontFamily: Fonts.medium, fontSize: 11, textAlign: 'center' }}>Négocier dates</Text>
                             </TouchableOpacity>
-                          ) : (
+
                             <TouchableOpacity 
-                              style={{ flex: 1, backgroundColor: colors.primary, paddingVertical: 10, borderRadius: 10, alignItems: 'center' }}
-                              onPress={() => handleTraitementDemande(d.id, StatutInscription.NEGOCIATION_SPORTIF)}
+                              style={{ flex: 0.8, backgroundColor: '#FF6B6B15', paddingVertical: 10, borderRadius: 10, alignItems: 'center', borderWidth: 1, borderColor: '#FF6B6B' }}
+                              onPress={() => handleRefuserDemande(d.id)}
                             >
-                              <Text style={{ color: '#000', fontFamily: Fonts.semiBold, fontSize: 13 }}>Accepter</Text>
+                              <Text style={{ color: '#FF6B6B', fontFamily: Fonts.semiBold, fontSize: 11, textAlign: 'center' }}>Refuser</Text>
                             </TouchableOpacity>
-                          )}
+                          </View>
                         </View>
                       </View>
                     </ReAnimated.View>
@@ -676,6 +856,67 @@ export default function CoachProgramDetailScreen() {
           )}
 
           {activeTab === 2 && (
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <View>
+                  <Text style={[styles.sectionTitle, { color: colors.text }]}>{seances.length} modèles de base</Text>
+                  <Text style={{ color: colors.textMuted, fontSize: 12, marginTop: 2 }}>
+                    Utilisés comme base lors de la génération pour un nouveau client.
+                  </Text>
+                </View>
+                <TouchableOpacity style={[styles.addBtn, { backgroundColor: colors.primary }]} onPress={handleOpenCreateSeance}>
+                  <MaterialCommunityIcons name="plus" size={18} color="#0D1317" />
+                  <Text style={styles.addBtnText}>Ajouter</Text>
+                </TouchableOpacity>
+              </View>
+
+              {seances.map((w, index) => (
+                <ReAnimated.View key={w.id} entering={FadeInDown.delay(360 + index * 80).duration(350)}>
+                  <TouchableOpacity
+                    style={[styles.workoutCard, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
+                    activeOpacity={0.78}
+                    onPress={() => router.push({ pathname: '/(coach)/programme/seance-detail', params: { id: w.id, seanceData: JSON.stringify(w) } })}
+                  >
+                    <View style={[styles.dayBadge, { backgroundColor: colors.primary + '22' }]}>
+                      <Text style={{ fontSize: 11, color: colors.primary, fontWeight: 'bold' }}></Text>
+                    </View>
+
+                    <View style={styles.workoutThumb}>
+                      <View style={[styles.workoutThumbImg, { backgroundColor: colors.card, justifyContent: 'center', alignItems: 'center' }]}>
+                        <MaterialCommunityIcons name="dumbbell" size={24} color={colors.textMuted} />
+                      </View>
+                    </View>
+
+                    <View style={styles.workoutInfo}>
+                      <Text style={[styles.workoutDay, { color: colors.textMuted }]}>Jour {w.jourSemaine || '-'}</Text>
+                      <Text style={[styles.workoutTitle, { color: colors.text }]} numberOfLines={1}>{w.titre}</Text>
+                      <View style={styles.workoutMeta}>
+                        <View style={styles.workoutMetaItem}>
+                          <MaterialCommunityIcons name="dumbbell" size={12} color={colors.textMuted} />
+                          <Text style={[styles.workoutMetaText, { color: colors.textMuted }]}>{w.exercices?.length || 0} exercices</Text>
+                        </View>
+                        <View style={styles.workoutMetaItem}>
+                          <MaterialCommunityIcons name="clock-outline" size={12} color={colors.textMuted} />
+                          <Text style={[styles.workoutMetaText, { color: colors.textMuted }]}>{w.dureeEstimeeMinutes || '-'} min</Text>
+                        </View>
+                      </View>
+                    </View>
+
+                    <View style={styles.workoutActions}>
+                      <TouchableOpacity style={[styles.workoutActionBtn, { backgroundColor: colors.card }]} onPress={() => handleOpenEditSeance(w)}>
+                        <MaterialCommunityIcons name="pencil-outline" size={16} color={colors.primary} />
+                      </TouchableOpacity>
+                      <TouchableOpacity style={[styles.workoutActionBtn, { backgroundColor: colors.card }]} onPress={() => handleDeleteSeance(w.id)}>
+                        <MaterialCommunityIcons name="delete-outline" size={16} color="#FF6B6B" />
+                      </TouchableOpacity>
+                    </View>
+                  </TouchableOpacity>
+                </ReAnimated.View>
+              ))}
+            </View>
+          )}
+
+          {activeTab === 3 && (
             <ReAnimated.View entering={FadeIn.duration(300)} style={styles.section}>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>Statistiques</Text>
               {[
@@ -885,8 +1126,6 @@ const styles = StyleSheet.create({
   heroBadgeText: { fontSize: 11, fontFamily: Fonts.bold },
   heroTitle: { fontSize: 30, fontFamily: Fonts.bold, color: '#fff', marginBottom: 4, letterSpacing: -0.5 },
   heroSubtitle: { fontSize: 14, fontFamily: Fonts.medium, color: 'rgba(255,255,255,0.75)', marginBottom: 10 },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  ratingText: { color: 'rgba(255,255,255,0.8)', fontSize: 13, fontFamily: Fonts.medium, marginLeft: 4 },
 
   // Scroll + sheet
   scrollContent: { paddingBottom: 100 },
@@ -910,17 +1149,6 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 22, fontFamily: Fonts.bold, marginBottom: 2 },
   statLabel: { fontSize: 11, fontFamily: Fonts.medium },
   statDivider: { width: 1, height: 36 },
-
-  // Progress card
-  progressCard: {
-    marginHorizontal: 20, borderRadius: 16, padding: 16,
-    borderWidth: 1, marginBottom: 20,
-  },
-  progressHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  progressTitle: { fontSize: 13, fontFamily: Fonts.semiBold },
-  progressPct: { fontSize: 14, fontFamily: Fonts.bold },
-  progressBg: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: '#00FF88', borderRadius: 4 },
 
   // Sections
   section: { paddingHorizontal: 20, marginBottom: 8 },
@@ -1011,4 +1239,17 @@ const styles = StyleSheet.create({
   textInput: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, fontFamily: Fonts.regular },
   saveBtn: { marginTop: 24, paddingVertical: 16, borderRadius: 16, alignItems: 'center' },
   saveBtnText: { color: '#0D1317', fontSize: 16, fontFamily: Fonts.bold },
+
+  clientFilterBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginRight: 8,
+    backgroundColor: 'transparent',
+  },
+  clientFilterText: {
+    fontSize: 13,
+  },
 });
+

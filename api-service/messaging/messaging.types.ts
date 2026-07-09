@@ -64,6 +64,19 @@ export interface RecordedAudioDto {
   fileName: string;
 }
 
+export interface CallSignalDto {
+  type: 'INITIATE' | 'ANSWER' | 'REJECT' | 'END';
+  callerId?: string;
+  callerName?: string;
+  callerAvatar?: string;
+  recipientId?: string;
+  callType?: 'audio' | 'video';
+  channelName?: string;
+  token?: string;
+  appId?: string;
+}
+
 export type MessageReceivedHandler = (message: ChatMessageDto) => void;
+export type CallSignalHandler = (signal: CallSignalDto) => void;
 export type MessagingConnectionHandler = () => void;
 export type MessagingErrorHandler = (error: unknown) => void;

@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   audioMessageService,
   ChatMessageDto,
+  CallSignalDto,
   MessageType,
   messagingApiService,
   messagingSocketService,
@@ -41,6 +42,21 @@ export default function CoachChatScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [callVisible, setCallVisible] = useState(false);
   const [callType, setCallType] = useState<'audio' | 'video'>('audio');
+  const [incomingCall, setIncomingCall] = useState<CallSignalDto | null>(null);
+
+  useEffect(() => {
+    const removeCallListener = messagingSocketService.addCallListener((signal) => {
+      if (signal.type === 'INITIATE') {
+        setIncomingCall(signal);
+        if (signal.callType) setCallType(signal.callType);
+        setCallVisible(true);
+      } else if (signal.type === 'END' || signal.type === 'REJECT') {
+        setIncomingCall(null);
+        setCallVisible(false);
+      }
+    });
+    return () => removeCallListener();
+  }, []);
 
   const currentUserId = user?.id;
 
@@ -56,9 +72,26 @@ export default function CoachChatScreen() {
 
   const appendOrReplaceMessage = useCallback((incoming: ChatMessageDto) => {
     setMessages((previous) => {
-      const exists = incoming.id ? previous.some((item) => item.id === incoming.id) : false;
-      if (exists) {
+      if (incoming.id && previous.some((item) => item.id === incoming.id)) {
         return previous.map((item) => (item.id === incoming.id ? incoming : item));
+      }
+      if (incoming.id && !incoming.id.startsWith('local-')) {
+        const localMatchIndex = previous.findIndex(
+          (item) =>
+            item.id &&
+            item.id.startsWith('local-') &&
+            item.senderId === incoming.senderId &&
+            item.recipientId === incoming.recipientId &&
+            item.type === incoming.type &&
+            (incoming.type === MessageType.AUDIO
+              ? item.audioUrl === incoming.audioUrl || !incoming.content
+              : item.content === incoming.content)
+        );
+        if (localMatchIndex !== -1) {
+          const next = [...previous];
+          next[localMatchIndex] = incoming;
+          return next;
+        }
       }
       return [...previous, incoming];
     });
@@ -94,19 +127,20 @@ export default function CoachChatScreen() {
   useEffect(() => {
     if (!currentUserId) return;
 
+    const handleMessageReceived = (message: ChatMessageDto) => {
+      const currentRecipient = recipientIdRef.current;
+      const isCurrentConversation =
+        (message.senderId === currentRecipient && message.recipientId === currentUserId) ||
+        (message.senderId === currentUserId && message.recipientId === currentRecipient);
+
+      if (isCurrentConversation) {
+        appendOrReplaceMessage(message);
+      }
+    };
+
     void messagingSocketService.connect({
       currentUserId,
-      onMessageReceived: (message) => {
-        const currentRecipient = recipientIdRef.current;
-        const isCurrentConversation =
-          message.senderId === currentRecipient ||
-          message.recipientId === currentRecipient ||
-          message.senderId === currentUserId;
-
-        if (isCurrentConversation) {
-          appendOrReplaceMessage(message);
-        }
-      },
+      onMessageReceived: handleMessageReceived,
       onConnected: () => {
         setErrorMessage(null);
       },
@@ -114,15 +148,15 @@ export default function CoachChatScreen() {
         setErrorMessage('Connexion temps réel indisponible.');
       },
       onDisconnected: () => {},
-      subscribeDestination: `/user/${currentUserId}/queue/messages`,
+      subscribeDestination: '/user/queue/messages',
     });
 
     return () => {
-      messagingSocketService.disconnect();
+      messagingSocketService.disconnect(handleMessageReceived);
     };
-  }, [currentUserId]);
+  }, [appendOrReplaceMessage, currentUserId]);
 
-  const sendTextMessage = useCallback((content: string) => {
+  const sendTextMessage = useCallback(async (content: string) => {
     if (!content || !currentUserId || !recipientId) return;
 
     const optimisticMessage: ChatMessageDto = {
@@ -137,9 +171,19 @@ export default function CoachChatScreen() {
     appendOrReplaceMessage(optimisticMessage);
 
     try {
-      messagingSocketService.sendTextMessage(currentUserId, recipientId, content);
+      const saved = await messagingApiService.sendMessage({
+        senderId: currentUserId,
+        recipientId,
+        content,
+        type: MessageType.TEXT,
+      });
+      appendOrReplaceMessage(saved);
     } catch (error) {
-      setErrorMessage('Message non envoyé. Vérifiez la connexion.');
+      try {
+        messagingSocketService.sendTextMessage(currentUserId, recipientId, content);
+      } catch (e) {
+        setErrorMessage('Message non envoyé. Vérifiez la connexion.');
+      }
     }
   }, [appendOrReplaceMessage, currentUserId, recipientId]);
 
@@ -181,7 +225,18 @@ export default function CoachChatScreen() {
       };
 
       appendOrReplaceMessage(optimisticMessage);
-      messagingSocketService.sendAudioMessage(currentUserId, recipientId, uploaded.audioUrl, durationSecs);
+      try {
+        const saved = await messagingApiService.sendMessage({
+          senderId: currentUserId,
+          recipientId,
+          audioUrl: uploaded.audioUrl,
+          audioDurationSecs: durationSecs,
+          type: MessageType.AUDIO,
+        });
+        appendOrReplaceMessage(saved);
+      } catch (err) {
+        messagingSocketService.sendAudioMessage(currentUserId, recipientId, uploaded.audioUrl, durationSecs);
+      }
     } catch (error) {
       Alert.alert('Audio', "Impossible d'envoyer le message vocal.");
     } finally {
@@ -239,10 +294,13 @@ export default function CoachChatScreen() {
       />
       <SimulatedCallModal
         visible={callVisible}
-        onClose={() => setCallVisible(false)}
-        coachName={clientName}
-        coachAvatar={clientAvatar}
+        onClose={() => { setCallVisible(false); setIncomingCall(null); }}
+        coachName={incomingCall ? (incomingCall.callerName || clientName) : clientName}
+        coachAvatar={incomingCall ? (incomingCall.callerAvatar || clientAvatar) : clientAvatar}
         callType={callType}
+        channelName={incomingCall?.channelName}
+        recipientId={incomingCall ? incomingCall.callerId : recipientId}
+        isIncoming={!!incomingCall}
       />
     </>
   );

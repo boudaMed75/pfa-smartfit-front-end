@@ -17,7 +17,7 @@ import { useTheme } from '@/context/theme';
 import { onboardingStore } from '@/store/onboardingStore';
 
 const OPTIONS = [
-  { id: 'full', key: 'full', icon: 'format-list-checks' as any },
+  { id: 'full', key: 'fullGym', icon: 'format-list-checks' as any },
   { id: 'barbells', key: 'barbells', icon: 'weight' as any },
   { id: 'dumbbells', key: 'dumbbells', icon: 'dumbbell' as any },
   { id: 'kettlebells', key: 'kettlebells', icon: 'kettlebell' as any },

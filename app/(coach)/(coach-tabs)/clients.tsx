@@ -13,16 +13,12 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-
-const mockClients = [
-  { id: '1', name: 'Alex Dubois', status: 'En progression', avatar: 'A', progress: 75, lastActive: "Aujourd'hui", programName: 'Prise de Masse Pro', isShared: false, totalSessions: 16, completedSessions: 12 },
-  { id: '2', name: 'Sophie Martin', status: 'À relancer', avatar: 'S', progress: 40, lastActive: 'Il y a 3 jours', programName: 'Summer Body', isShared: true, totalSessions: 10, completedSessions: 4 },
-  { id: '3', name: 'Lucas Bernard', status: 'Objectif atteint', avatar: 'L', progress: 100, lastActive: 'Hier', programName: 'Sèche Extreme', isShared: false, totalSessions: 20, completedSessions: 20 },
-  { id: '4', name: 'Camille Leroy', status: 'En progression', avatar: 'C', progress: 60, lastActive: 'Aujourd\'hui', programName: 'Full Body Débutant', isShared: true, totalSessions: 12, completedSessions: 7 },
-  { id: '5', name: 'Thomas Petit', status: 'À relancer', avatar: 'T', progress: 20, lastActive: 'Il y a 5 jours', programName: 'Force 5x5', isShared: false, totalSessions: 15, completedSessions: 3 },
-];
+import { inscriptionsCoachService } from '@/api-service/coach-service/inscriptions-service/inscriptionsCoachService';
+import { InscriptionCoachResponse, StatutInscription } from '@/models/inscriptions';
 
 const FILTERS = [
   { key: 'Tous', labelKey: 'coach.clients.filters.all' },
@@ -37,15 +33,31 @@ const STATUS_CONFIG: Record<string, { labelKey: string; color: string; bg: strin
   'Objectif atteint': { labelKey: 'coach.clients.filters.goalReached', color: '#00FF88', bg: '#00FF8818', icon: 'check-decagram' },
 };
 
-function ClientCard({ client, colors }: { client: typeof mockClients[0]; colors: any }) {
+function getClientStatusCategory(statut: StatutInscription): 'En progression' | 'À relancer' | 'Objectif atteint' {
+  if (statut === StatutInscription.ACTIVE) return 'En progression';
+  if (statut === StatutInscription.TERMINEE) return 'Objectif atteint';
+  return 'À relancer';
+}
+
+function ClientCard({ inscription, colors }: { inscription: InscriptionCoachResponse; colors: any }) {
   const { t } = useTranslation();
   const styles = makeStyles(colors);
   const router = useRouter();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(20)).current;
-  const statusCfg = STATUS_CONFIG[client.status] ?? { labelKey: '', color: colors.primary, bg: '#00FF8818', icon: 'account' };
-  const barColor =
-    client.progress === 100 ? '#00FF88' : client.progress > 50 ? '#00BFFF' : '#FF6B6B';
+  
+  const statusCategory = getClientStatusCategory(inscription.statut);
+  const statusCfg = STATUS_CONFIG[statusCategory] ?? { labelKey: 'coach.clients.inProgress', color: colors.primary, bg: '#00FF8818', icon: 'account' };
+  
+  const seances = inscription.seancesPlanifiees || [];
+  const totalSessions = seances.length;
+  const completedSessions = seances.filter(s => s.estValidee).length;
+  const progress = totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0;
+  const barColor = progress === 100 ? '#00FF88' : progress > 50 ? '#00BFFF' : '#FF6B6B';
+  const avatarLetter = (inscription.sportifNomComplet || 'S').charAt(0).toUpperCase();
+  const lastActive = inscription.dateReponse || inscription.dateDemande 
+    ? new Date(inscription.dateReponse || inscription.dateDemande!).toLocaleDateString() 
+    : "Récemment";
 
   useEffect(() => {
     Animated.parallel([
@@ -56,48 +68,57 @@ function ClientCard({ client, colors }: { client: typeof mockClients[0]; colors:
 
   return (
     <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
-      <TouchableOpacity style={styles.clientCard} activeOpacity={0.75} onPress={() => router.push(`/(coach)/client/${client.id}` as any)}>
+      <TouchableOpacity style={styles.clientCard} activeOpacity={0.75} onPress={() => router.push(`/(coach)/client/${inscription.id}` as any)}>
         {/* Header */}
         <View style={styles.clientHeader}>
           <View style={[styles.avatarContainer, { backgroundColor: statusCfg.bg }]}>
-            <Text style={[styles.avatarText, { color: statusCfg.color }]}>{client.avatar}</Text>
+            <Text style={[styles.avatarText, { color: statusCfg.color }]}>{avatarLetter}</Text>
           </View>
           <View style={styles.clientInfo}>
-            <Text style={styles.clientName}>{client.name}</Text>
+            <Text style={styles.clientName}>{inscription.sportifNomComplet || 'Sportif Inconnu'}</Text>
             <Text style={styles.clientLastActive}>
               <MaterialCommunityIcons name="clock-outline" size={11} color={colors.textMuted} />{' '}
-              {client.lastActive}
+              {lastActive}
             </Text>
           </View>
           {/* Status badge */}
           <View style={[styles.statusBadge, { backgroundColor: statusCfg.bg }]}>
             <MaterialCommunityIcons name={statusCfg.icon as any} size={13} color={statusCfg.color} />
-            <Text style={[styles.statusBadgeText, { color: statusCfg.color }]}>{t(statusCfg.labelKey)}</Text>
+            <Text style={[styles.statusBadgeText, { color: statusCfg.color }]}>{t(statusCfg.labelKey || 'coach.clients.inProgress')}</Text>
           </View>
         </View>
 
         {/* Progress */}
         <View style={styles.progressContainer}>
           <View style={styles.progressHeader}>
-            <Text style={styles.progressLabel}>{t('coach.clients.progressLabel')}</Text>
-            <Text style={[styles.progressValue, { color: barColor }]}>{client.progress}%</Text>
+            <Text style={styles.progressLabel}>{t('coach.clients.progressLabel')} ({completedSessions}/{totalSessions} séances)</Text>
+            <Text style={[styles.progressValue, { color: barColor }]}>{progress}%</Text>
           </View>
           <View style={styles.progressBarBg}>
-            <View style={[styles.progressBarFill, { width: `${client.progress}%`, backgroundColor: barColor }]} />
+            <View style={[styles.progressBarFill, { width: `${progress}%`, backgroundColor: barColor }]} />
           </View>
         </View>
 
         {/* Actions */}
         <View style={styles.actionsContainer}>
-          <TouchableOpacity style={styles.actionButton}>
+          <TouchableOpacity 
+            style={styles.actionButton}
+            onPress={() => router.push({ pathname: '/(coach)/programme/program-detail', params: { id: String(inscription.programmeId) } } as any)}
+          >
             <MaterialCommunityIcons name="clipboard-text-outline" size={18} color={colors.primary} />
             <Text style={styles.actionText}>{t('coach.clients.actions.program')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton}>
+          <TouchableOpacity 
+            style={styles.actionButton}
+            onPress={() => router.push(`/(coach)/client/${inscription.id}` as any)}
+          >
             <MaterialCommunityIcons name="chart-line" size={18} color={colors.primary} />
             <Text style={styles.actionText}>{t('coach.clients.actions.progress')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton}>
+          <TouchableOpacity 
+            style={styles.actionButton}
+            onPress={() => router.push({ pathname: '/(coach)/chat/[id]', params: { id: inscription.sportifId, clientName: inscription.sportifNomComplet } } as any)}
+          >
             <MaterialCommunityIcons name="message-text-outline" size={18} color={colors.primary} />
             <Text style={styles.actionText}>{t('coach.clients.actions.message')}</Text>
           </TouchableOpacity>
@@ -114,17 +135,43 @@ export default function ClientsScreen() {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('Tous');
+  
+  const [inscriptions, setInscriptions] = useState<InscriptionCoachResponse[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredClients = mockClients.filter(c => {
-    const matchesSearch = c.name.toLowerCase().includes(search.toLowerCase());
-    const matchesFilter = activeFilter === 'Tous' || c.status === activeFilter;
+  const loadClients = async (refresh = false) => {
+    try {
+      if (refresh) setRefreshing(true);
+      else setLoading(true);
+      setError(null);
+      const data = await inscriptionsCoachService.getInscriptionsRecues();
+      setInscriptions(Array.isArray(data) ? data : []);
+    } catch (err: any) {
+      setError(err.serverMessage || err.message || t('coach.clients.error') || "Erreur de chargement des clients");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    loadClients();
+  }, []);
+
+  const filteredClients = inscriptions.filter(c => {
+    const name = c.sportifNomComplet || '';
+    const matchesSearch = name.toLowerCase().includes(search.toLowerCase());
+    const category = getClientStatusCategory(c.statut);
+    const matchesFilter = activeFilter === 'Tous' || category === activeFilter;
     return matchesSearch && matchesFilter;
   });
 
   // Stats
-  const total = mockClients.length;
-  const inProgress = mockClients.filter(c => c.status === 'En progression').length;
-  const toContact = mockClients.filter(c => c.status === 'À relancer').length;
+  const total = inscriptions.length;
+  const inProgress = inscriptions.filter(c => getClientStatusCategory(c.statut) === 'En progression').length;
+  const toContact = inscriptions.filter(c => getClientStatusCategory(c.statut) === 'À relancer').length;
 
   return (
     <View style={styles.container}>
@@ -204,15 +251,35 @@ export default function ClientsScreen() {
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => loadClients(true)}
+              tintColor={colors.primary}
+            />
+          }
         >
-          {filteredClients.length === 0 ? (
+          {loading ? (
+            <View style={styles.emptyState}>
+              <ActivityIndicator color={colors.primary} size="large" />
+              <Text style={styles.emptyText}>{t('coach.programs.loading') || "Chargement..."}</Text>
+            </View>
+          ) : error ? (
+            <View style={styles.emptyState}>
+              <MaterialCommunityIcons name="alert-circle-outline" size={48} color={colors.textMuted} />
+              <Text style={styles.emptyText}>{error}</Text>
+              <TouchableOpacity style={styles.retryBtn} onPress={() => loadClients()}>
+                <Text style={styles.retryText}>Réessayer</Text>
+              </TouchableOpacity>
+            </View>
+          ) : filteredClients.length === 0 ? (
             <View style={styles.emptyState}>
               <MaterialCommunityIcons name="account-search-outline" size={48} color={colors.textMuted} />
               <Text style={styles.emptyText}>{t('coach.clients.empty')}</Text>
             </View>
           ) : (
-            filteredClients.map(client => (
-              <ClientCard key={client.id} client={client} colors={colors} />
+            filteredClients.map(inscription => (
+              <ClientCard key={inscription.id} inscription={inscription} colors={colors} />
             ))
           )}
         </ScrollView>
@@ -306,9 +373,11 @@ const makeStyles = (colors: ReturnType<typeof useTheme>['colors']) =>
     },
     actionText: { color: colors.text, fontSize: 12, fontFamily: Fonts.semiBold },
 
-    // Empty
+    // Empty & Retry
     emptyState: { alignItems: 'center', paddingTop: 60, gap: 12 },
-    emptyText: { color: colors.textMuted, fontFamily: Fonts.medium, fontSize: 16 },
+    emptyText: { color: colors.textMuted, fontFamily: Fonts.medium, fontSize: 16, textAlign: 'center' },
+    retryBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.primary },
+    retryText: { color: '#0D1317', fontFamily: Fonts.bold, fontSize: 13 },
 
     // FAB
     fab: {

@@ -1,7 +1,7 @@
 import { authApi } from '../apiClient';
 import { ExerciceReferenceDto, ExerciceReferenceRequestDto } from '../../models/seanceEntrainement';
 
-const PREFIX = '/api/coach/exercices-reference';
+const PREFIX = '/api/v1/coach/exercices-reference';
 
 export const exerciceReferenceCoachService = {
   getAll: async (): Promise<ExerciceReferenceDto[]> => {

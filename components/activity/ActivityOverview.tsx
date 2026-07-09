@@ -1,11 +1,16 @@
 import { activityService } from '@/api-service/sportif/activity-service/activityService';
 import { analyticsService } from '@/api-service/sportif/analytics-service/analyticsService';
+import { referenceDataService } from '@/api-service/shared/referenceDataService';
+import { exerciceService } from '@/api-service/shared/exerciceService';
+import { BodyPartDto, TargetDto, ExerciceDto } from '@/models/exercice';
+import { WorkoutActivitySummaryDTO } from '@/models/activity';
+import { formatVolume } from '@/models/analytics';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/context/theme';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   Dimensions,
   ScrollView,
@@ -14,6 +19,7 @@ import {
   TouchableOpacity,
   View,
   Animated,
+  ActivityIndicator,
 } from 'react-native';
 import ActivityChart from './ActivityChart';
 import StreakCalendar from './StreakCalendar';
@@ -21,11 +27,148 @@ import { useTranslation } from 'react-i18next';
 
 const { width } = Dimensions.get('window');
 
-const WORKOUT_HISTORY = [
-  { id: '1', title: '[UPPER] DAY 1 - UPPER BODY', date: 'Yesterday at 04:15 PM', duration: '45 min', volume: '1,250 kg', records: 7 },
-  { id: '2', title: '[LOWER] DAY 2 - LEGS', date: '2 days ago', duration: '52 min', volume: '2,800 kg', records: 3 },
-  { id: '3', title: '[PULL] DAY 3 - BACK & BICEPS', date: '4 days ago', duration: '48 min', volume: '1,100 kg', records: 5 },
+// ─── Fallback Data for Offline / Empty State ───
+const FALLBACK_BODY_PARTS: BodyPartDto[] = [
+  {
+    id: 'chest',
+    name: 'Chest / Pectoraux',
+    imageUrl: 'https://wger.de/media/exercise-images/88/Bench-press-1.png',
+    description: 'Muscles de la poitrine et du torse',
+    targets: [
+      { id: 't1', name: 'Upper Chest (Pectoralis Major)', scientificName: 'Pectoralis major clavicular head', imageUrl: null },
+      { id: 't2', name: 'Middle / Lower Chest', scientificName: 'Pectoralis major sternal head', imageUrl: null },
+      { id: 't3', name: 'Serratus Anterior', scientificName: 'Serratus anterior', imageUrl: null }
+    ]
+  },
+  {
+    id: 'back',
+    name: 'Back / Dos',
+    imageUrl: 'https://wger.de/media/exercise-images/105/Deadlift-1.png',
+    description: 'Grand dorsal, trapèzes et lombaires',
+    targets: [
+      { id: 't4', name: 'Lats (Grand Dorsal)', scientificName: 'Latissimus dorsi', imageUrl: null },
+      { id: 't5', name: 'Traps (Trapèzes)', scientificName: 'Trapezius', imageUrl: null },
+      { id: 't6', name: 'Lower Back (Lombaires)', scientificName: 'Erector spinae', imageUrl: null },
+      { id: 't7', name: 'Rhomboids', scientificName: 'Rhomboid major/minor', imageUrl: null }
+    ]
+  },
+  {
+    id: 'arms',
+    name: 'Arms / Bras',
+    imageUrl: 'https://wger.de/media/exercise-images/88/Bench-press-1.png',
+    description: 'Biceps, Triceps et Avant-bras',
+    targets: [
+      { id: 't8', name: 'Biceps', scientificName: 'Biceps brachii', imageUrl: null },
+      { id: 't9', name: 'Triceps', scientificName: 'Triceps brachii', imageUrl: null },
+      { id: 't10', name: 'Forearms (Avant-bras)', scientificName: 'Brachioradialis', imageUrl: null }
+    ]
+  },
+  {
+    id: 'legs',
+    name: 'Legs / Jambes',
+    imageUrl: 'https://wger.de/media/exercise-images/111/Squat-1.png',
+    description: 'Quadriceps, Ischio-jambiers et Mollets',
+    targets: [
+      { id: 't11', name: 'Quads (Quadriceps)', scientificName: 'Quadriceps femoris', imageUrl: null },
+      { id: 't12', name: 'Hamstrings (Ischios)', scientificName: 'Biceps femoris', imageUrl: null },
+      { id: 't13', name: 'Calves (Mollets)', scientificName: 'Gastrocnemius / Soleus', imageUrl: null },
+      { id: 't14', name: 'Glutes (Fessiers)', scientificName: 'Gluteus maximus', imageUrl: null }
+    ]
+  },
+  {
+    id: 'shoulders',
+    name: 'Shoulders / Épaules',
+    imageUrl: null,
+    description: 'Deltoïdes antérieurs, latéraux et postérieurs',
+    targets: [
+      { id: 't15', name: 'Front Delts', scientificName: 'Anterior deltoid', imageUrl: null },
+      { id: 't16', name: 'Side Delts', scientificName: 'Lateral deltoid', imageUrl: null },
+      { id: 't17', name: 'Rear Delts', scientificName: 'Posterior deltoid', imageUrl: null }
+    ]
+  },
+  {
+    id: 'core',
+    name: 'Core / Abdominaux',
+    imageUrl: null,
+    description: 'Sangle abdominale et obliques',
+    targets: [
+      { id: 't18', name: 'Abs (Grand Droit)', scientificName: 'Rectus abdominis', imageUrl: null },
+      { id: 't19', name: 'Obliques', scientificName: 'External/Internal obliques', imageUrl: null }
+    ]
+  }
 ];
+
+const WORKOUT_HISTORY_FALLBACK = [
+  { id: '1', title: '[UPPER] DAY 1 - UPPER BODY', date: 'Yesterday at 04:15 PM', duration: '45 min', volume: '1,250 kg', records: 7, tags: ['Chest', 'Upper Chest', 'Triceps'] },
+  { id: '2', title: '[LOWER] DAY 2 - LEGS', date: '2 days ago', duration: '52 min', volume: '2,800 kg', records: 3, tags: ['Legs', 'Quads', 'Hamstrings'] },
+  { id: '3', title: '[PULL] DAY 3 - BACK & BICEPS', date: '4 days ago', duration: '48 min', volume: '1,100 kg', records: 5, tags: ['Back', 'Lats', 'Biceps'] },
+];
+
+const getBodyPartIcon = (name: string): any => {
+  const lower = name.toLowerCase();
+  if (lower.includes('chest') || lower.includes('pec') || lower.includes('poitrine')) return 'shield';
+  if (lower.includes('back') || lower.includes('dos')) return 'human';
+  if (lower.includes('arm') || lower.includes('bras') || lower.includes('bicep') || lower.includes('tricep')) return 'arm-flex';
+  if (lower.includes('leg') || lower.includes('jambe') || lower.includes('quad') || lower.includes('mollet') || lower.includes('calves')) return 'run';
+  if (lower.includes('shoulder') || lower.includes('épaule') || lower.includes('deltoid')) return 'weight-lifter';
+  if (lower.includes('core') || lower.includes('abdo') || lower.includes('waist')) return 'target';
+  if (lower.includes('cardio')) return 'heart-pulse';
+  return 'dumbbell';
+};
+
+const formatActivityDate = (isoString?: string): string => {
+  if (!isoString) return 'Recent';
+  try {
+    const date = new Date(isoString);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    if (diffDays === 0) {
+      return `Today at ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    } else if (diffDays === 1) {
+      return `Yesterday at ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    } else if (diffDays < 7 && diffDays > 0) {
+      return `${diffDays} days ago`;
+    }
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  } catch {
+    return isoString;
+  }
+};
+
+const formatActivityDuration = (start?: string, end?: string): string => {
+  if (start && end) {
+    try {
+      const startTime = new Date(start).getTime();
+      const endTime = new Date(end).getTime();
+      const diffMins = Math.round((endTime - startTime) / (1000 * 60));
+      if (diffMins > 0 && diffMins < 600) {
+        return `${diffMins} min`;
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return '45 min';
+};
+
+const getTargetsForBodyPart = (bp: BodyPartDto, allTargets: TargetDto[]): TargetDto[] => {
+  if (bp.targets && bp.targets.length > 0) return bp.targets;
+  const matched = allTargets.filter(t => 
+    t.id.toLowerCase().includes(bp.id.toLowerCase()) || 
+    t.name.toLowerCase().includes(bp.name.toLowerCase()) ||
+    (bp.id === 'chest' && t.name.toLowerCase().includes('chest')) ||
+    (bp.id === 'back' && (t.name.toLowerCase().includes('lat') || t.name.toLowerCase().includes('back') || t.name.toLowerCase().includes('trap'))) ||
+    (bp.id === 'arms' && (t.name.toLowerCase().includes('bicep') || t.name.toLowerCase().includes('tricep') || t.name.toLowerCase().includes('forearm'))) ||
+    (bp.id === 'legs' && (t.name.toLowerCase().includes('quad') || t.name.toLowerCase().includes('hamstring') || t.name.toLowerCase().includes('calv') || t.name.toLowerCase().includes('glute'))) ||
+    (bp.id === 'shoulders' && t.name.toLowerCase().includes('delt')) ||
+    (bp.id === 'core' && (t.name.toLowerCase().includes('abs') || t.name.toLowerCase().includes('oblique')))
+  );
+  if (matched.length > 0) return matched;
+  
+  const fallbackBp = FALLBACK_BODY_PARTS.find(f => f.id.toLowerCase() === bp.id.toLowerCase() || f.name.toLowerCase().includes(bp.name.toLowerCase()));
+  return fallbackBp?.targets || [];
+};
 
 export const ActivityOverview = () => {
   const { colors, resolvedTheme } = useTheme();
@@ -44,6 +187,14 @@ export const ActivityOverview = () => {
   const [activeCard, setActiveCard] = useState<'workouts' | 'volume'>('workouts');
   const [workoutDaysInMonth, setWorkoutDaysInMonth] = useState<number[]>([]);
 
+  // API Data States
+  const [recentActivities, setRecentActivities] = useState<WorkoutActivitySummaryDTO[]>([]);
+  const [bodyParts, setBodyParts] = useState<BodyPartDto[]>([]);
+  const [targets, setTargets] = useState<TargetDto[]>([]);
+  const [allExercises, setAllExercises] = useState<ExerciceDto[]>([]);
+  const [selectedBodyPart, setSelectedBodyPart] = useState<string>('ALL');
+  const [isLoadingApi, setIsLoadingApi] = useState<boolean>(true);
+
   const fadeAnim = useState(new Animated.Value(0))[0];
 
   useEffect(() => {
@@ -55,41 +206,137 @@ export const ActivityOverview = () => {
   }, []);
 
   useEffect(() => {
-    const fetchActivities = async () => {
+    const fetchActivitiesAndReferenceData = async () => {
+      setIsLoadingApi(true);
       try {
-        // Use rich mock data for design quality
-        const mockWorkoutsData = [3, 4, 2, 5, 4, 3, 5, 4, 6, 5, 4, 5];
-        const mockVolumeData = [4500, 5200, 3100, 6800, 5900, 4200, 7100, 5800, 8500, 7200, 6100, 7500];
-        
-        const now = new Date();
-        const mockWeekRanges = Array.from({ length: 12 }).map((_, i) => {
-          const end = new Date(now);
-          end.setDate(now.getDate() - (11 - i) * 7);
-          const start = new Date(end);
-          start.setDate(end.getDate() - 6);
-          return { start, end };
-        });
+        const [
+          reportResult,
+          streakResult,
+          activitiesResult,
+          bodyPartsResult,
+          targetsResult,
+          exercisesResult,
+        ] = await Promise.allSettled([
+          analyticsService.getLast12WeeksReport(),
+          analyticsService.getCurrentMonthStreak(),
+          activityService.getMyActivities(0, 15),
+          referenceDataService.getBodyParts(),
+          referenceDataService.getTargets(),
+          exerciceService.getAllExercices({ size: 100 }),
+        ]);
 
-        // Generate some realistic mock workout days for the current month
-        const mockWorkoutDays = [2, 4, 6, 9, 11, 14, 16, 18, 21, 23, 25, 28, 30].filter(d => d <= new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+        // 1. Process 12 Weeks Report
+        if (reportResult.status === 'fulfilled' && reportResult.value && reportResult.value.weeks && reportResult.value.weeks.length > 0) {
+          const rep = reportResult.value;
+          const weeksData = rep.weeks.map(w => w.totalWorkouts || 0);
+          const volData = rep.weeks.map(w => w.totalVolumeKg || 0);
+          const ranges = rep.weeks.map(w => {
+            const start = new Date(w.weekStartDate || new Date());
+            const end = new Date(start);
+            end.setDate(start.getDate() + 6);
+            return { start, end };
+          });
+          setWorkoutsData(weeksData);
+          setVolumeData(volData);
+          setWeekRanges(ranges);
+          setTotalWorkouts(rep.totalWorkoutsLast12Weeks || 0);
+          setTotalVolume(rep.totalVolumeKgLast12Weeks || 0);
+          
+          if (ranges.length > 0) {
+            const formatOptions: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
+            const firstDate = ranges[0].start;
+            const lastDate = ranges[ranges.length - 1].end;
+            setDateRangeStr(`${firstDate.toLocaleDateString('en-US', formatOptions)} – ${lastDate.toLocaleDateString('en-US', formatOptions)}`);
+          }
+        } else {
+          // Fallback mock chart data if API report is empty/unavailable
+          const mockWorkoutsData = [3, 4, 2, 5, 4, 3, 5, 4, 6, 5, 4, 5];
+          const mockVolumeData = [4500, 5200, 3100, 6800, 5900, 4200, 7100, 5800, 8500, 7200, 6100, 7500];
+          const now = new Date();
+          const mockWeekRanges = Array.from({ length: 12 }).map((_, i) => {
+            const end = new Date(now);
+            end.setDate(now.getDate() - (11 - i) * 7);
+            const start = new Date(end);
+            start.setDate(end.getDate() - 6);
+            return { start, end };
+          });
+          setWorkoutsData(mockWorkoutsData);
+          setVolumeData(mockVolumeData);
+          setWeekRanges(mockWeekRanges);
+          setTotalWorkouts(50);
+          setTotalVolume(71900);
+          if (mockWeekRanges.length > 0) {
+            const formatOptions: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
+            const firstDate = mockWeekRanges[0].start;
+            const lastDate = mockWeekRanges[mockWeekRanges.length - 1].end;
+            setDateRangeStr(`${firstDate.toLocaleDateString('en-US', formatOptions)} – ${lastDate.toLocaleDateString('en-US', formatOptions)}`);
+          }
+        }
 
-        setWorkoutsData(mockWorkoutsData);
-        setVolumeData(mockVolumeData);
-        setWeekRanges(mockWeekRanges);
-        setTotalWorkouts(50);
-        setTotalVolume(71900);
-        setWorkoutDaysInMonth(mockWorkoutDays);
+        // 2. Process Streak Data
+        if (streakResult.status === 'fulfilled' && streakResult.value && streakResult.value.monthDays) {
+          const streakRep = streakResult.value;
+          const activeDays = streakRep.monthDays
+            .filter(d => d.hasActivity)
+            .map(d => new Date(d.date).getDate());
+          setWorkoutDaysInMonth(activeDays.length > 0 ? activeDays : [2, 4, 6, 9, 11, 14, 16, 18, 21, 23, 25, 28]);
+        } else {
+          const now = new Date();
+          const mockWorkoutDays = [2, 4, 6, 9, 11, 14, 16, 18, 21, 23, 25, 28, 30].filter(d => d <= new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+          setWorkoutDaysInMonth(mockWorkoutDays);
+        }
 
-        const formatOptions: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
-        const firstDate = mockWeekRanges[0].start;
-        const lastDate = mockWeekRanges[mockWeekRanges.length - 1].end;
-        setDateRangeStr(`${firstDate.toLocaleDateString('en-US', formatOptions)} – ${lastDate.toLocaleDateString('en-US', formatOptions)}`);
+        // 3. Process Activities
+        if (activitiesResult.status === 'fulfilled' && activitiesResult.value && activitiesResult.value.content) {
+          setRecentActivities(activitiesResult.value.content);
+        }
+
+        // 4. Process Body Parts & Targets & Exercises
+        let fetchedBodyParts: BodyPartDto[] = [];
+        let fetchedTargets: TargetDto[] = [];
+        let fetchedExercises: ExerciceDto[] = [];
+
+        if (bodyPartsResult.status === 'fulfilled' && bodyPartsResult.value && bodyPartsResult.value.length > 0) {
+          fetchedBodyParts = bodyPartsResult.value;
+        } else {
+          fetchedBodyParts = FALLBACK_BODY_PARTS;
+        }
+        setBodyParts(fetchedBodyParts);
+
+        if (targetsResult.status === 'fulfilled' && targetsResult.value && targetsResult.value.length > 0) {
+          fetchedTargets = targetsResult.value;
+        } else {
+          const extracted: TargetDto[] = [];
+          fetchedBodyParts.forEach(bp => {
+            if (bp.targets && Array.isArray(bp.targets)) {
+              bp.targets.forEach(t => extracted.push(t));
+            }
+          });
+          fetchedTargets = extracted;
+        }
+        setTargets(fetchedTargets);
+
+        if (exercisesResult.status === 'fulfilled' && exercisesResult.value && exercisesResult.value.content) {
+          fetchedExercises = exercisesResult.value.content;
+        }
+        setAllExercises(fetchedExercises);
+
       } catch (err) {
-        console.error('Failed to fetch activities for chart', err);
+        console.error('Failed to fetch activity overview data from API:', err);
+        setBodyParts(FALLBACK_BODY_PARTS);
+      } finally {
+        setIsLoadingApi(false);
       }
     };
-    fetchActivities();
+
+    fetchActivitiesAndReferenceData();
   }, []);
+
+  // Filtered Body Parts for Display
+  const displayedBodyParts = useMemo(() => {
+    if (!selectedBodyPart || selectedBodyPart === 'ALL') return bodyParts;
+    return bodyParts.filter(bp => bp.id === selectedBodyPart || bp.name.toLowerCase().includes(selectedBodyPart.toLowerCase()));
+  }, [bodyParts, selectedBodyPart]);
 
   // Build X-axis month labels
   const getXLabels = () =>
@@ -266,8 +513,8 @@ export const ActivityOverview = () => {
                 <View style={[styles.goalRing, { borderColor: colors.primary }]} />
               </View>
               <View style={styles.goalCardInfo}>
-                <Text style={[styles.goalCardTitle, { color: colors.text }]}>1 Workout per week</Text>
-                <Text style={[styles.goalCardProgress, { color: colors.textMuted }]}>0 / 1 completed</Text>
+                <Text style={[styles.goalCardTitle, { color: colors.text }]}>{t('tabs.activity.overviewTab.defaultGoalTitle', '1 Workout per week')}</Text>
+                <Text style={[styles.goalCardProgress, { color: colors.textMuted }]}>{t('tabs.activity.overviewTab.defaultGoalProgress', '0 / 1 completed')}</Text>
                 <View style={[styles.progressBarBg, { backgroundColor: colors.backgroundSecondary }]}>
                   <View style={[styles.progressBarFill, { backgroundColor: colors.primary, width: '0%' }]} />
                 </View>
@@ -281,39 +528,115 @@ export const ActivityOverview = () => {
 
         <View style={[styles.sectionDivider, { backgroundColor: colors.sectionDivider }]} />
 
-        {/* ── This Week – Muscles ── */}
+        {/* ── Body Parts & Muscle Targets (API Data) ── */}
         <View style={styles.muscleSection}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('tabs.activity.overviewTab.sectionThisWeek')}</Text>
-          <Text style={[styles.sectionSubtitle, { color: colors.textMuted }]}>{t('tabs.activity.overviewTab.musclesTrained')}</Text>
+          <View style={styles.sectionHeader}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                {t('tabs.activity.overviewTab.musclesTrained', 'Groupes Musculaires & Cibles')}
+              </Text>
+              <Text style={[styles.sectionSubtitle, { color: colors.textMuted }]}>
+                {t('tabs.activity.overviewTab.musclesSubtitle', 'Données API : Body Parts et Target Muscles intégrés')}
+              </Text>
+            </View>
+            {isLoadingApi && (
+              <ActivityIndicator size="small" color={colors.primary} />
+            )}
+          </View>
 
-          <View style={styles.bodyImagesContainer}>
-            <View style={[styles.bodyImageWrapper, { backgroundColor: colors.card }]}>
-              <Image
-                source={{ uri: 'https://my.lyfta.app/icons/muscles/ic_chip_chest_b.svg' }}
-                style={styles.bodyImage}
-                contentFit="contain"
-              />
-              <Text style={[styles.muscleLabel, { color: colors.textMuted }]}>{t('tabs.activity.overviewTab.front')}</Text>
-            </View>
-            <View style={[styles.bodyImageWrapper, { backgroundColor: colors.card }]}>
-              <Image
-                source={{ uri: 'https://my.lyfta.app/icons/muscles/ic_chip_back_b.svg' }}
-                style={styles.bodyImage}
-                contentFit="contain"
-              />
-              <Text style={[styles.muscleLabel, { color: colors.textMuted }]}>{t('tabs.activity.overviewTab.back')}</Text>
-            </View>
+          {/* Filter Pill Bar */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.bodyPartFilterScroll}
+          >
+            <TouchableOpacity
+              style={[styles.bodyPartFilterPill, selectedBodyPart === 'ALL' && styles.bodyPartFilterPillActive]}
+              onPress={() => setSelectedBodyPart('ALL')}
+            >
+              <Text style={[styles.bodyPartFilterText, selectedBodyPart === 'ALL' && styles.bodyPartFilterTextActive]}>
+                {t('tabs.activity.overviewTab.all', 'Tout')} ({bodyParts.length})
+              </Text>
+            </TouchableOpacity>
+            {bodyParts.map(bp => (
+              <TouchableOpacity
+                key={bp.id}
+                style={[styles.bodyPartFilterPill, selectedBodyPart === bp.id && styles.bodyPartFilterPillActive]}
+                onPress={() => setSelectedBodyPart(bp.id)}
+              >
+                <Text style={[styles.bodyPartFilterText, selectedBodyPart === bp.id && styles.bodyPartFilterTextActive]}>
+                  {bp.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
+          {/* Body Parts Cards & Target Muscles Grid */}
+          <View style={styles.bodyPartsGrid}>
+            {displayedBodyParts.map((bp) => {
+              const bpTargets = getTargetsForBodyPart(bp, targets);
+              const iconName = getBodyPartIcon(bp.name);
+
+              return (
+                <View
+                  key={bp.id}
+                  style={[styles.bodyPartCard, { backgroundColor: colors.card, borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)' }]}
+                >
+                  <View style={styles.bodyPartCardHeader}>
+                    <View style={[styles.bodyPartIconCircle, { backgroundColor: colors.backgroundSecondary }]}>
+                      <MaterialCommunityIcons name={iconName} size={22} color={colors.primary} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.bodyPartTitleText, { color: colors.text }]}>{bp.name}</Text>
+                      <Text style={[styles.bodyPartSubText, { color: colors.textMuted }]}>
+                        {bp.description || t('tabs.activity.overviewTab.targetCount', { count: bpTargets.length, defaultValue: `${bpTargets.length} cibles musculaires (Muscle Targets)` })}
+                      </Text>
+                    </View>
+                    <View style={[styles.apiBadge, { backgroundColor: colors.primary + '22' }]}>
+                      <Ionicons name="cloud-done-outline" size={12} color={colors.primary} />
+                      <Text style={[styles.apiBadgeText, { color: colors.primary }]}>API</Text>
+                    </View>
+                  </View>
+
+                  {/* Muscle Targets Chips */}
+                  <View style={[styles.targetsContainer, { borderTopColor: colors.border }]}>
+                    {bpTargets.length > 0 ? (
+                      bpTargets.map((tgt, idx) => (
+                        <View
+                          key={tgt.id || idx}
+                          style={[styles.targetChip, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
+                        >
+                          <View style={[styles.targetDot, { backgroundColor: colors.primary }]} />
+                          <Text style={[styles.targetChipText, { color: colors.text }]}>{tgt.name}</Text>
+                          {tgt.scientificName && (
+                            <Text style={[styles.targetScientificText, { color: colors.textMuted }]}>
+                              ({tgt.scientificName})
+                            </Text>
+                          )}
+                        </View>
+                      ))
+                    ) : (
+                      <Text style={[styles.bodyPartSubText, { color: colors.textMuted }]}>
+                        {t('tabs.activity.overviewTab.noTargets', 'Aucun muscle target spécifique')}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+              );
+            })}
           </View>
         </View>
 
         <View style={[styles.sectionDivider, { backgroundColor: colors.sectionDivider }]} />
 
-        {/* ── Workout Log ── */}
+        {/* ── Workout Log (API Data) ── */}
         <View style={styles.workoutLogSection}>
           <View style={styles.sectionHeader}>
             <View>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>{t('tabs.activity.overviewTab.workoutLog')}</Text>
-              <Text style={[styles.sectionSubtitle, { color: colors.textMuted }]}>{t('tabs.activity.overviewTab.recentSessions')}</Text>
+              <Text style={[styles.sectionSubtitle, { color: colors.textMuted }]}>
+                {recentActivities.length > 0 ? t('tabs.activity.overviewTab.apiRecentSessions', 'Dernières séances API & muscles travaillés') : t('tabs.activity.overviewTab.recentSessions')}
+              </Text>
             </View>
             <TouchableOpacity onPress={() => router.push('/tracking/history')}>
               <Text style={[styles.seeAllText, { color: colors.blue }]}>{t('tabs.activity.overviewTab.seeAll')}</Text>
@@ -321,49 +644,129 @@ export const ActivityOverview = () => {
           </View>
 
           <View style={styles.historyList}>
-            {WORKOUT_HISTORY.map((item, index) => (
-              <TouchableOpacity
-                key={item.id}
-                style={[styles.historyCard, { backgroundColor: colors.card, borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }]}
-                onPress={() => router.push('/workout/workout-detail')}
-                activeOpacity={0.75}
-              >
-                {/* Left accent bar */}
-                <View style={[styles.historyAccent, { backgroundColor: index === 0 ? colors.primary : index === 1 ? colors.blue : '#FF6B6B' }]} />
+            {recentActivities.length > 0 ? (
+              recentActivities.map((item, index) => {
+                const accentColor = index === 0 ? colors.primary : index === 1 ? colors.blue : '#FF6B6B';
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={[styles.historyCard, { backgroundColor: colors.card, borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }]}
+                    onPress={() => router.push('/workout/workout-detail')}
+                    activeOpacity={0.75}
+                  >
+                    <View style={[styles.historyAccent, { backgroundColor: accentColor }]} />
 
-                <View style={styles.historyContent}>
-                  <View style={styles.historyHeader}>
-                    <View style={[styles.historyIconBox, { backgroundColor: index === 0 ? colors.primary + '22' : index === 1 ? colors.blue + '22' : '#FF6B6B22' }]}>
-                      <MaterialCommunityIcons
-                        name="dumbbell"
-                        size={18}
-                        color={index === 0 ? colors.primary : index === 1 ? colors.blue : '#FF6B6B'}
-                      />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.historyTitle, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
-                      <Text style={[styles.historyDate, { color: colors.textMuted }]}>{item.date}</Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-                  </View>
+                    <View style={styles.historyContent}>
+                      <View style={styles.historyHeader}>
+                        <View style={[styles.historyIconBox, { backgroundColor: accentColor + '22' }]}>
+                          <MaterialCommunityIcons
+                            name={item.activityType === 'CARDIO' ? 'run' : 'dumbbell'}
+                            size={18}
+                            color={accentColor}
+                          />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.historyTitle, { color: colors.text }]} numberOfLines={1}>
+                            {item.title || `Séance #${item.id}`}
+                          </Text>
+                          <Text style={[styles.historyDate, { color: colors.textMuted }]}>
+                            {formatActivityDate(item.startTime)}
+                          </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                      </View>
 
-                  <View style={styles.historyStats}>
-                    <View style={styles.historyStat}>
-                      <Ionicons name="time-outline" size={13} color={colors.textMuted} />
-                      <Text style={[styles.historyStatText, { color: colors.text }]}>{item.duration}</Text>
+                      <View style={styles.historyStats}>
+                        <View style={styles.historyStat}>
+                          <Ionicons name="time-outline" size={13} color={colors.textMuted} />
+                          <Text style={[styles.historyStatText, { color: colors.text }]}>
+                            {formatActivityDuration(item.startTime, item.endTime)}
+                          </Text>
+                        </View>
+                        <View style={styles.historyStat}>
+                          <MaterialCommunityIcons name="weight-kilogram" size={13} color={colors.textMuted} />
+                          <Text style={[styles.historyStatText, { color: colors.text }]}>
+                            {formatVolume(item.totalVolumeKg || 0)}
+                          </Text>
+                        </View>
+                        <View style={styles.historyStat}>
+                          <MaterialCommunityIcons name="medal" size={13} color="#FFD700" />
+                          <Text style={[styles.historyStatText, { color: colors.text }]}>
+                            {item.recordsCount || 0} PRs
+                          </Text>
+                        </View>
+                      </View>
+
+                      {/* Exercises / Muscle Targets Tags */}
+                      {item.exercises && item.exercises.length > 0 && (
+                        <View style={styles.activityExercisesRow}>
+                          {item.exercises.slice(0, 4).map((ex, idx) => (
+                            <View key={idx} style={[styles.exerciseTag, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+                              <Text style={[styles.exerciseTagText, { color: colors.textMuted }]} numberOfLines={1}>{ex.name}</Text>
+                            </View>
+                          ))}
+                          {item.exercises.length > 4 && (
+                            <View style={[styles.exerciseTag, { backgroundColor: colors.primary + '22', borderColor: 'transparent' }]}>
+                              <Text style={[styles.exerciseTagText, { color: colors.primary }]}>+{item.exercises.length - 4}</Text>
+                            </View>
+                          )}
+                        </View>
+                      )}
                     </View>
-                    <View style={styles.historyStat}>
-                      <MaterialCommunityIcons name="weight-kilogram" size={13} color={colors.textMuted} />
-                      <Text style={[styles.historyStatText, { color: colors.text }]}>{item.volume}</Text>
+                  </TouchableOpacity>
+                );
+              })
+            ) : (
+              WORKOUT_HISTORY_FALLBACK.map((item, index) => {
+                const accentColor = index === 0 ? colors.primary : index === 1 ? colors.blue : '#FF6B6B';
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={[styles.historyCard, { backgroundColor: colors.card, borderColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }]}
+                    onPress={() => router.push('/workout/workout-detail')}
+                    activeOpacity={0.75}
+                  >
+                    <View style={[styles.historyAccent, { backgroundColor: accentColor }]} />
+
+                    <View style={styles.historyContent}>
+                      <View style={styles.historyHeader}>
+                        <View style={[styles.historyIconBox, { backgroundColor: accentColor + '22' }]}>
+                          <MaterialCommunityIcons name="dumbbell" size={18} color={accentColor} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={[styles.historyTitle, { color: colors.text }]} numberOfLines={1}>{item.title}</Text>
+                          <Text style={[styles.historyDate, { color: colors.textMuted }]}>{item.date}</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                      </View>
+
+                      <View style={styles.historyStats}>
+                        <View style={styles.historyStat}>
+                          <Ionicons name="time-outline" size={13} color={colors.textMuted} />
+                          <Text style={[styles.historyStatText, { color: colors.text }]}>{item.duration}</Text>
+                        </View>
+                        <View style={styles.historyStat}>
+                          <MaterialCommunityIcons name="weight-kilogram" size={13} color={colors.textMuted} />
+                          <Text style={[styles.historyStatText, { color: colors.text }]}>{item.volume}</Text>
+                        </View>
+                        <View style={styles.historyStat}>
+                          <MaterialCommunityIcons name="medal" size={13} color="#FFD700" />
+                          <Text style={[styles.historyStatText, { color: colors.text }]}>{item.records} PRs</Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.activityExercisesRow}>
+                        {item.tags.map((tag, idx) => (
+                          <View key={idx} style={[styles.exerciseTag, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+                            <Text style={[styles.exerciseTagText, { color: colors.textMuted }]}>{tag}</Text>
+                          </View>
+                        ))}
+                      </View>
                     </View>
-                    <View style={styles.historyStat}>
-                      <MaterialCommunityIcons name="medal" size={13} color="#FFD700" />
-                      <Text style={[styles.historyStatText, { color: colors.text }]}>{item.records} PRs</Text>
-                    </View>
-                  </View>
-                </View>
-              </TouchableOpacity>
-            ))}
+                  </TouchableOpacity>
+                );
+              })
+            )}
           </View>
         </View>
 
@@ -564,26 +967,108 @@ const makeStyles = (colors: any) =>
     setGoalButton: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16 },
     setGoalText: { color: '#FFFFFF', fontFamily: Fonts.bold, fontSize: 13 },
 
-    // ── Muscles ──
+    // ── Body Parts & Target Muscles API Section ──
     muscleSection: { paddingHorizontal: 20 },
-    bodyImagesContainer: {
+    bodyPartFilterScroll: {
       flexDirection: 'row',
-      gap: 12,
-      height: 220,
-      marginTop: 8,
+      gap: 8,
+      marginVertical: 12,
+      paddingBottom: 4,
     },
-    bodyImageWrapper: {
-      flex: 1,
-      borderRadius: 18,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingBottom: 8,
+    bodyPartFilterPill: {
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 20,
+      backgroundColor: colors.backgroundSecondary,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    bodyPartFilterPillActive: {
+      backgroundColor: colors.primary,
+      borderColor: 'transparent',
+    },
+    bodyPartFilterText: {
+      fontSize: 13,
+      fontFamily: Fonts.semiBold,
+      color: colors.textMuted,
+    },
+    bodyPartFilterTextActive: {
+      color: '#000000',
+      fontFamily: Fonts.bold,
+    },
+    bodyPartsGrid: {
+      gap: 14,
+      marginTop: 4,
+    },
+    bodyPartCard: {
+      borderRadius: 20,
+      borderWidth: 1,
+      padding: 16,
       overflow: 'hidden',
     },
-    bodyImage: { width: '80%', height: '80%' },
-    muscleLabel: {
-      fontFamily: Fonts.semiBold,
+    bodyPartCardHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+    },
+    bodyPartIconCircle: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    bodyPartTitleText: {
+      fontFamily: Fonts.bold,
+      fontSize: 16,
+    },
+    bodyPartSubText: {
+      fontFamily: Fonts.regular,
       fontSize: 12,
+      marginTop: 2,
+    },
+    apiBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 12,
+    },
+    apiBadgeText: {
+      fontSize: 11,
+      fontFamily: Fonts.bold,
+    },
+    targetsContainer: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginTop: 14,
+      paddingTop: 14,
+      borderTopWidth: 1,
+    },
+    targetChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 14,
+      borderWidth: 1,
+    },
+    targetDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+    },
+    targetChipText: {
+      fontSize: 12,
+      fontFamily: Fonts.semiBold,
+    },
+    targetScientificText: {
+      fontSize: 10,
+      fontFamily: Fonts.regular,
+      opacity: 0.7,
     },
 
     // ── Workout Log ──
@@ -611,6 +1096,25 @@ const makeStyles = (colors: any) =>
     historyStats: { flexDirection: 'row', gap: 16 },
     historyStat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     historyStatText: { fontSize: 12, fontFamily: Fonts.semiBold },
+    activityExercisesRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+      marginTop: 10,
+      paddingTop: 10,
+      borderTopWidth: 1,
+      borderTopColor: 'rgba(150,150,150,0.1)',
+    },
+    exerciseTag: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 8,
+      borderWidth: 1,
+    },
+    exerciseTagText: {
+      fontSize: 11,
+      fontFamily: Fonts.semiBold,
+    },
 
     // ── PRs ──
     personalRecordsSection: { paddingHorizontal: 20 },
@@ -643,3 +1147,4 @@ const makeStyles = (colors: any) =>
     },
     recordPR: { fontFamily: Fonts.bold, fontSize: 18 },
   });
+

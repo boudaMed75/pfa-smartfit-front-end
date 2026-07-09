@@ -46,7 +46,7 @@ export default function CompareScreen() {
         <View style={styles.barRow}>
           <Text style={[styles.statValue, { color: colors.textMuted }]}>{myValue}{unit}</Text>
           <View style={[styles.barBackground, { backgroundColor: colors.backgroundSecondary }]}>
-            <Animated.View style={[styles.barFill, { backgroundColor: colors.primary, width: myWidth }]} />
+            <Animated.View style={[styles.barFill, { backgroundColor: colors.primary, width: myWidth as any }]} />
           </View>
         </View>
 
@@ -54,7 +54,7 @@ export default function CompareScreen() {
         <View style={styles.barRow}>
           <Text style={[styles.statValue, { color: colors.textMuted }]}>{coachValue}{unit}</Text>
           <View style={[styles.barBackground, { backgroundColor: colors.backgroundSecondary }]}>
-            <Animated.View style={[styles.barFill, { backgroundColor: '#3B82F6', width: coachWidth }]} />
+            <Animated.View style={[styles.barFill, { backgroundColor: '#3B82F6', width: coachWidth as any }]} />
           </View>
         </View>
       </View>

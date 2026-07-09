@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Dimensions, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
@@ -8,10 +8,10 @@ import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/context/theme';
 import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
 import { Image } from 'expo-image';
+import { inscriptionsCoachService } from '@/api-service/coach-service/inscriptions-service/inscriptionsCoachService';
 
 const { width } = Dimensions.get('window');
 
-// --- Helper to generate dates ---
 const generateDays = (numDays: number = 14) => {
   const days = [];
   const today = new Date();
@@ -32,13 +32,21 @@ const generateDays = (numDays: number = 14) => {
   return days;
 };
 
-// --- Mock Data ---
+const DAY_OF_WEEK_MAP: Record<number, string> = {
+  0: 'SUNDAY',
+  1: 'MONDAY',
+  2: 'TUESDAY',
+  3: 'WEDNESDAY',
+  4: 'THURSDAY',
+  5: 'FRIDAY',
+  6: 'SATURDAY'
+};
+
 const mockSessions: Record<number, any[]> = {
-  // Use today's date number as key for demo
   [new Date().getDate()]: [
-    { id: '1', client: 'Alice Dubois', type: 'Musculation', timeStart: '10:00', timeEnd: '11:00', status: 'completed', avatar: 'https://ui-avatars.com/api/?name=Alice+Dubois&background=random' },
-    { id: '2', client: 'Thomas Lemaire', type: 'Cardio HIIT', timeStart: '14:30', timeEnd: '15:30', status: 'upcoming', avatar: 'https://ui-avatars.com/api/?name=Thomas+Lemaire&background=random' },
-    { id: '3', client: 'Julie Martin', type: 'Yoga / Mobilité', timeStart: '17:00', timeEnd: '18:00', status: 'upcoming', avatar: 'https://ui-avatars.com/api/?name=Julie+Martin&background=random' },
+    { id: '1', client: 'Alice Dubois', type: 'Musculation', timeStart: '10:00', timeEnd: '11:00', status: 'completed', avatar: 'https://ui-avatars.com/api/?name=Alice+Dubois&background=00FF8820&color=00FF88' },
+    { id: '2', client: 'Thomas Lemaire', type: 'Cardio HIIT', timeStart: '14:30', timeEnd: '15:30', status: 'upcoming', avatar: 'https://ui-avatars.com/api/?name=Thomas+Lemaire&background=00FF8820&color=00FF88' },
+    { id: '3', client: 'Julie Martin', type: 'Yoga / Mobilité', timeStart: '17:00', timeEnd: '18:00', status: 'upcoming', avatar: 'https://ui-avatars.com/api/?name=Julie+Martin&background=00FF8820&color=00FF88' },
   ],
 };
 
@@ -52,15 +60,55 @@ export default function AgendaScreen() {
   const [selectedDateObj, setSelectedDateObj] = useState(days.find(d => d.isToday)?.dateObj || new Date());
   const scrollViewRef = useRef<ScrollView>(null);
 
+  const [inscriptions, setInscriptions] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
   useEffect(() => {
-    // Scroll to today's date roughly
     setTimeout(() => {
       scrollViewRef.current?.scrollTo({ x: 120, animated: true });
     }, 500);
+
+    const fetchAgenda = async () => {
+      try {
+        setLoading(true);
+        const data = await inscriptionsCoachService.getInscriptionsRecues();
+        if (Array.isArray(data)) {
+          setInscriptions(data);
+        }
+      } catch (err) {
+        console.log("Erreur chargement agenda coach", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAgenda();
   }, []);
 
   const activeDayNumber = selectedDateObj.getDate();
-  const currentSessions = mockSessions[activeDayNumber] || [];
+  const dayOfWeekStr = DAY_OF_WEEK_MAP[selectedDateObj.getDay()];
+
+  const apiSessions = React.useMemo(() => {
+    const list: any[] = [];
+    inscriptions.forEach(inc => {
+      const seances = inc.seancesPlanifiees || [];
+      seances.forEach((s: any) => {
+        if (s.jourSemaine === dayOfWeekStr) {
+          list.push({
+            id: s.id || Math.random().toString(),
+            client: s.sportifNomComplet || inc.sportifNomComplet || 'Sportif Inconnu',
+            type: s.seanceTitre || inc.programmeTitre || 'Entraînement',
+            timeStart: (s.heurePrevue || '10:00:00').substring(0, 5),
+            timeEnd: '11:00',
+            status: (s.estValidee || s.estCompletee) ? 'completed' : 'upcoming',
+            avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(s.sportifNomComplet || inc.sportifNomComplet || 'S')}&background=00FF8820&color=00FF88`
+          });
+        }
+      });
+    });
+    return list;
+  }, [inscriptions, dayOfWeekStr]);
+
+  const currentSessions = apiSessions.length > 0 ? apiSessions : (mockSessions[activeDayNumber] || []);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -79,7 +127,10 @@ export default function AgendaScreen() {
             <Ionicons name="chevron-back" size={28} color={colors.text} />
           </TouchableOpacity>
           <View>
-            <Text style={styles.headerTitle}>{t('coach.agenda.title', 'Mon Agenda')}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={styles.headerTitle}>{t('coach.agenda.title', 'Mon Agenda')}</Text>
+              {loading && <ActivityIndicator size="small" color={colors.primary} />}
+            </View>
             <Text style={styles.headerSubtitle}>{selectedDateObj.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</Text>
           </View>
         </View>
@@ -299,33 +350,26 @@ const makeStyles = (colors: any) => StyleSheet.create({
     alignItems: 'center',
   },
   timelineDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     backgroundColor: colors.background,
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: colors.border,
-    position: 'absolute',
-    top: '30%',
+    marginTop: 4,
   },
   sessionCard: {
     flex: 1,
-    backgroundColor: colors.card || colors.backgroundSecondary,
+    backgroundColor: colors.backgroundSecondary,
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
     borderColor: colors.border,
-    marginLeft: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
   },
   cardHeader: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
     marginBottom: 16,
   },
   clientInfo: {
@@ -343,7 +387,6 @@ const makeStyles = (colors: any) => StyleSheet.create({
     fontSize: 16,
     fontFamily: Fonts.bold,
     color: colors.text,
-    marginBottom: 2,
   },
   sessionType: {
     fontSize: 13,
@@ -355,29 +398,28 @@ const makeStyles = (colors: any) => StyleSheet.create({
   },
   cardFooter: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 16,
+    justifyContent: 'space-between',
+    paddingTop: 12,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
   statusBadge: {
-    backgroundColor: colors.border,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 12,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 153, 0, 0.1)',
   },
   statusText: {
     fontSize: 12,
-    fontFamily: Fonts.semiBold,
-    color: colors.textMuted,
+    fontFamily: Fonts.bold,
+    color: '#FF9900',
   },
   emptyState: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 40,
-    marginTop: 60,
+    paddingTop: 40,
   },
   emptyIconContainer: {
     width: 80,
@@ -387,46 +429,48 @@ const makeStyles = (colors: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   emptyStateTitle: {
     fontSize: 20,
     fontFamily: Fonts.bold,
     color: colors.text,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   emptyStateText: {
     fontSize: 14,
     fontFamily: Fonts.regular,
     color: colors.textMuted,
     textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: 30,
+    lineHeight: 20,
+    marginBottom: 24,
   },
   emptyStateBtn: {
     backgroundColor: colors.primary,
     paddingHorizontal: 24,
     paddingVertical: 14,
-    borderRadius: 24,
+    borderRadius: 20,
   },
   emptyStateBtnText: {
-    fontSize: 15,
+    color: '#0D1317',
     fontFamily: Fonts.bold,
-    color: colors.background,
+    fontSize: 15,
   },
   fab: {
     position: 'absolute',
     bottom: 30,
     right: 20,
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
-    shadowRadius: 10,
+    shadowRadius: 8,
     elevation: 8,
   },
 });

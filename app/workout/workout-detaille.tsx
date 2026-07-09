@@ -13,11 +13,69 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Colors, Fonts } from '@/constants/theme';
+import { useTheme } from '@/context/theme';
 import { exerciceReferenceClientService } from '@/api-service/client-service/exerciceReferenceClientService';
 import { seanceEntrainementClientService } from '@/api-service/client-service/seanceEntrainementClientService';
 import { SeanceEntrainementDto, ExerciceReferenceDto } from '@/models/seanceEntrainement';
 
 const { width } = Dimensions.get('window');
+
+const MUSCLE_COVERS: Record<string, string> = {
+  PECTORAUX: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?q=80&w=2070&auto=format&fit=crop',
+  CHEST: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?q=80&w=2070&auto=format&fit=crop',
+  PECS: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?q=80&w=2070&auto=format&fit=crop',
+  DOS: 'https://images.unsplash.com/photo-1594381898411-846e7d193883?q=80&w=2070&auto=format&fit=crop',
+  BACK: 'https://images.unsplash.com/photo-1594381898411-846e7d193883?q=80&w=2070&auto=format&fit=crop',
+  EPAULES: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=2070&auto=format&fit=crop',
+  SHOULDERS: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?q=80&w=2070&auto=format&fit=crop',
+  JAMBES: 'https://images.unsplash.com/photo-1526506190301-3ddf28a7e0ad?q=80&w=2070&auto=format&fit=crop',
+  LEGS: 'https://images.unsplash.com/photo-1526506190301-3ddf28a7e0ad?q=80&w=2070&auto=format&fit=crop',
+  QUADRICEPS: 'https://images.unsplash.com/photo-1526506190301-3ddf28a7e0ad?q=80&w=2070&auto=format&fit=crop',
+  BRAS: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop',
+  ARMS: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop',
+  BICEPS: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop',
+  TRICEPS: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop',
+  ABDOS: 'https://images.unsplash.com/photo-1540497077202-7c8a39991618?q=80&w=2070&auto=format&fit=crop',
+  ABS: 'https://images.unsplash.com/photo-1540497077202-7c8a39991618?q=80&w=2070&auto=format&fit=crop',
+  FESSIERS: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop',
+  GLUTES: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop',
+};
+
+function getCoverFromMuscle(muscleCible?: string): string {
+  if (!muscleCible) return 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop';
+  const key = muscleCible.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  for (const [muscle, url] of Object.entries(MUSCLE_COVERS)) {
+    if (key.includes(muscle)) return url;
+  }
+  return 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop';
+}
+
+const MOCK_SEANCES: SeanceEntrainementDto[] = [
+  {
+    id: 'mock-1',
+    titre: 'Échauffement & Mobilité',
+    jourSemaine: 1,
+    description: 'Préparation articulaire et activation musculaire',
+    dureeEstimeeMinutes: 20,
+    exercices: [
+      { id: 'mock-e1', nom: 'Jumping Jacks', muscleCible: 'FULL_BODY', exerciceName: 'Jumping Jacks', sets: 3, repetitions: 15 },
+      { id: 'mock-e2', nom: 'Rotation des épaules', muscleCible: 'SHOULDERS', exerciceName: 'Shoulder Rolls', sets: 2, repetitions: 10 },
+      { id: 'mock-e3', nom: 'Fentes avant', muscleCible: 'LEGS', exerciceName: 'Forward Lunges', sets: 3, repetitions: 12 },
+    ],
+  },
+  {
+    id: 'mock-2',
+    titre: 'Force & Hypertrophie',
+    jourSemaine: 2,
+    description: 'Travail de force avec charges progressives',
+    dureeEstimeeMinutes: 50,
+    exercices: [
+      { id: 'mock-e4', nom: 'Développé couché', muscleCible: 'CHEST', exerciceName: 'Bench Press', sets: 4, repetitions: 10 },
+      { id: 'mock-e5', nom: 'Tirage horizontal', muscleCible: 'BACK', exerciceName: 'Seated Row', sets: 4, repetitions: 12 },
+      { id: 'mock-e6', nom: 'Squat barre', muscleCible: 'LEGS', exerciceName: 'Barbell Squat', sets: 4, repetitions: 8 },
+    ],
+  },
+];
 
 export default function WorkoutDetailleScreen() {
   const router = useRouter();
@@ -34,17 +92,44 @@ export default function WorkoutDetailleScreen() {
   useEffect(() => {
     if (programmeId) {
       seanceEntrainementClientService.getSeancesByProgramme(programmeId).then(data => {
-        setWorkouts(data);
-        if (!activeWorkoutId && data.length > 0) setActiveWorkoutId(data[0].id);
-      }).catch(console.error);
+        const finalWorkouts = (data && data.length > 0) ? data : MOCK_SEANCES;
+        setWorkouts(finalWorkouts);
+        if (!activeWorkoutId && finalWorkouts.length > 0) setActiveWorkoutId(finalWorkouts[0].id);
+      }).catch(err => {
+        console.error(err);
+        setWorkouts(MOCK_SEANCES);
+        if (!activeWorkoutId && MOCK_SEANCES.length > 0) setActiveWorkoutId(MOCK_SEANCES[0].id);
+      });
+    } else {
+      setWorkouts(MOCK_SEANCES);
+      if (!activeWorkoutId && MOCK_SEANCES.length > 0) setActiveWorkoutId(MOCK_SEANCES[0].id);
     }
   }, [programmeId]);
 
   useEffect(() => {
     if (activeWorkoutId) {
-      exerciceReferenceClientService.getExercicesBySeance(activeWorkoutId).then(setExercises).catch(console.error);
+      exerciceReferenceClientService.getExercicesBySeance(activeWorkoutId).then(res => {
+        if (res && res.length > 0) {
+          setExercises(res);
+        } else {
+          const found = workouts.find(w => w.id === activeWorkoutId);
+          if (found && found.exercices) {
+            setExercises(found.exercices);
+          } else {
+            setExercises([]);
+          }
+        }
+      }).catch(err => {
+        console.error(err);
+        const found = workouts.find(w => w.id === activeWorkoutId);
+        if (found && found.exercices) {
+          setExercises(found.exercices);
+        } else {
+          setExercises([]);
+        }
+      });
     }
-  }, [activeWorkoutId]);
+  }, [activeWorkoutId, workouts]);
 
   const activeWorkout = workouts.find(w => w.id === activeWorkoutId) || workouts[0];
 
@@ -68,7 +153,7 @@ export default function WorkoutDetailleScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         
         {/* Title */}
-        <Text style={styles.mainTitle}>Workouts in program</Text>
+        <Text style={styles.mainTitle}>Séances du programme</Text>
 
         {/* Horizontal Workout Selector */}
         <View style={styles.horizontalSelectorContainer}>
@@ -84,7 +169,7 @@ export default function WorkoutDetailleScreen() {
                 >
                   <View style={styles.workoutImageContainer}>
                     <Image 
-                      source={{ uri: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop' }} 
+                      source={{ uri: getCoverFromMuscle(workout.exercices?.[0]?.muscleCible || workout.titre) }} 
                       style={styles.workoutImage}
                       contentFit="cover"
                     />
@@ -93,7 +178,7 @@ export default function WorkoutDetailleScreen() {
                       <Text style={styles.workoutBadgeText}>Jour {workout.jourSemaine || index + 1}</Text>
                     </View>
                   </View>
-                  <Text style={styles.workoutCardTitle} numberOfLines={1}>{workout.titre}</Text>
+                  <Text style={[styles.workoutCardTitle, isActive && { color: colors.primary, fontFamily: Fonts.bold }]} numberOfLines={1}>{workout.titre}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -108,7 +193,7 @@ export default function WorkoutDetailleScreen() {
           <View style={styles.activeWorkoutHeader}>
             <View style={styles.activeWorkoutImageContainer}>
               <Image 
-                source={{ uri: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop' }} 
+                source={{ uri: getCoverFromMuscle(activeWorkout.exercices?.[0]?.muscleCible || activeWorkout.titre) }} 
                 style={styles.workoutImage}
                 contentFit="cover"
               />
@@ -117,32 +202,59 @@ export default function WorkoutDetailleScreen() {
                 <Text style={styles.workoutBadgeText}>Jour {activeWorkout.jourSemaine || 1}</Text>
               </View>
             </View>
-            <Text style={styles.activeWorkoutTitle}>{activeWorkout.titre}</Text>
+            <View style={{ flex: 1, marginLeft: 16 }}>
+              <Text style={styles.activeWorkoutTitle}>{activeWorkout.titre}</Text>
+              <Text style={{ color: colors.primary, fontSize: 13, fontFamily: Fonts.semiBold, marginTop: 4 }}>
+                {exercises.length} exercice{exercises.length > 1 ? 's' : ''} • Vol. total : {exercises.reduce((acc, ex) => acc + ((ex.sets || 3) * (ex.repetitions || 10) * (ex.poids || 0)), 0)} kg
+              </Text>
+              {activeWorkout.description ? (
+                <Text style={{ color: colors.textSecondary, fontSize: 13, fontFamily: Fonts.regular, marginTop: 4 }} numberOfLines={2}>
+                  {activeWorkout.description}
+                </Text>
+              ) : null}
+            </View>
           </View>
         )}
 
         {/* Exercises List */}
         <View style={styles.exercisesList}>
-          {exercises.map((exercise) => (
+          {exercises.length > 0 ? exercises.map((exercise, idx) => (
             <TouchableOpacity 
-              key={exercise.id} 
-              style={styles.exerciseItem}
-              activeOpacity={0.7}
+              key={exercise.id || String(idx)} 
+              style={[styles.exerciseItem, { backgroundColor: colors.card, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.border }]}
+              activeOpacity={0.8}
               onPress={() => router.push({ pathname: '/workout/exercise-details', params: { title: exercise.nom || exercise.exerciceName } })}
             >
               <View style={styles.exerciseImageWrapper}>
                 <Image 
-                  source={{ uri: exercise.videoExplicative || 'https://wger.de/media/exercise-images/105/Deadlift-1.png' }}
+                  source={{ uri: exercise.videoExplicative || 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=2070&auto=format&fit=crop' }}
                   style={styles.exerciseImage}
-                  contentFit="contain"
+                  contentFit="cover"
                 />
               </View>
               <View style={styles.exerciseInfo}>
-                <Text style={styles.exerciseTitle}>{exercise.nom || exercise.exerciceName}</Text>
-                <Text style={styles.exerciseSubtitle}>{exercise.sets || 3} Set • {exercise.repetitions || 10} reps {exercise.poids ? `• ${exercise.poids}kg` : ''}</Text>
+                <Text style={styles.exerciseTitle}>{exercise.nom || exercise.exerciceName || 'Exercice'}</Text>
+                <Text style={styles.exerciseSubtitle}>
+                  {exercise.sets || 3} Séries • {exercise.repetitions || 10} Répétitions {exercise.poids ? `• ${exercise.poids}kg` : ''}
+                </Text>
+                {exercise.muscleCible ? (
+                  <View style={{ flexDirection: 'row', marginTop: 6 }}>
+                    <View style={{ backgroundColor: colors.primary + '22', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 }}>
+                      <Text style={{ color: colors.primary, fontSize: 11, fontFamily: Fonts.semiBold }}>{exercise.muscleCible}</Text>
+                    </View>
+                  </View>
+                ) : null}
+              </View>
+              <View style={{ justifyContent: 'center', paddingLeft: 8 }}>
+                <Ionicons name="chevron-forward" size={20} color={colors.primary} />
               </View>
             </TouchableOpacity>
-          ))}
+          )) : (
+            <View style={{ alignItems: 'center', paddingVertical: 40 }}>
+              <Ionicons name="barbell-outline" size={40} color={colors.textMuted} />
+              <Text style={{ color: colors.textMuted, fontFamily: Fonts.regular, marginTop: 10 }}>Aucun exercice pour cette séance.</Text>
+            </View>
+          )}
         </View>
 
       </ScrollView>
@@ -270,16 +382,16 @@ function makeStyles(colors: any) {
     },
     exerciseImageWrapper: {
       width: 70,
-      height: 90,
-      backgroundColor: colors.card,
+      height: 70,
+      backgroundColor: colors.backgroundSecondary,
       borderRadius: 12,
       justifyContent: 'center',
       alignItems: 'center',
-      padding: 5,
+      overflow: 'hidden',
     },
     exerciseImage: {
-      width: '90%',
-      height: '90%',
+      width: '100%',
+      height: '100%',
     },
     exerciseInfo: {
       flex: 1,

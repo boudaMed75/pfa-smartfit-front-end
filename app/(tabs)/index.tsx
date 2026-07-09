@@ -1,13 +1,15 @@
 
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { StyleSheet, View, ScrollView, TouchableOpacity, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/theme';
 import { useAuth } from '@/context/auth';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Fonts } from '@/constants/theme';
 import { useTranslation } from 'react-i18next';
+import { analyticsService } from '@/api-service/sportif/analytics-service/analyticsService';
+import { SportifWeeklyStatsDTO } from '@/models/analytics';
 
 // Sub-components
 import { HomeHeader } from '@/components/home/HomeHeader';
@@ -22,6 +24,30 @@ export default function HomeDashboard() {
   const styles = makeStyles(colors);
   const { user } = useAuth();
   const router = useRouter();
+
+  const [weeklyStats, setWeeklyStats] = useState<SportifWeeklyStatsDTO | null>(null);
+  const [loadingStats, setLoadingStats] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
+      const fetchStats = async () => {
+        setLoadingStats(true);
+        try {
+          const report = await analyticsService.getLast12WeeksReport();
+          if (isActive && report && report.weeks && report.weeks.length > 0) {
+            setWeeklyStats(report.weeks[report.weeks.length - 1]);
+          }
+        } catch (err) {
+          console.error('Failed to load weekly summary:', err);
+        } finally {
+          if (isActive) setLoadingStats(false);
+        }
+      };
+      fetchStats();
+      return () => { isActive = false; };
+    }, [])
+  );
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
@@ -55,7 +81,7 @@ export default function HomeDashboard() {
           <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
         </TouchableOpacity>
 
-        <WeeklySummary />
+        <WeeklySummary stats={weeklyStats} isLoading={loadingStats} />
 
         <View style={styles.sectionDivider} />
 
@@ -66,7 +92,7 @@ export default function HomeDashboard() {
         <MyActivitiesSection />
       </ScrollView>
 
-      <FloatingWorkoutButton />
+      <FloatingWorkoutButton onPress={() => router.push('/workout/workout-session')} />
     </SafeAreaView>
   );
 }

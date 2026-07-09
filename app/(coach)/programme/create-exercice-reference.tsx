@@ -13,7 +13,7 @@ import { SeanceEntrainementDto } from '@/models/seanceEntrainement';
 import { ExerciceDto } from '@/models/exercice';
 
 export default function CreateExerciceReferenceScreen() {
-  const { seanceId, seanceData, exerciceData } = useLocalSearchParams();
+  const { seanceId, seanceData, exerciceData, isClientSession } = useLocalSearchParams();
   const router = useRouter();
   const { colors } = useTheme();
 
@@ -51,7 +51,7 @@ export default function CreateExerciceReferenceScreen() {
       // 2. We can go back to seance-detail directly. The seance-detail screen should reload the seance.
       router.navigate({
         pathname: '/programme/seance-detail',
-        params: { id: seanceId }
+        params: { id: seanceId, isClientSession: String(isClientSession || '') }
       });
     } catch (error) {
       console.error("Erreur lors de la création de la référence d'exercice", error);

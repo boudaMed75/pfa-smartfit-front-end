@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -26,7 +26,11 @@ import Reanimated, {
   ZoomIn,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { WebView } from 'react-native-webview';
 import { Fonts } from '@/constants/theme';
+import { agoraApiService } from '@/api-service/agora/agoraApiService';
+import { messagingSocketService } from '@/api-service/messaging/messagingSocketService';
+import { sessionService } from '@/services/sessionService';
 
 const { width, height } = Dimensions.get('window');
 
@@ -36,40 +40,112 @@ type SimulatedCallModalProps = {
   coachName: string;
   coachAvatar: string;
   callType: 'audio' | 'video';
+  channelName?: string;
+  recipientId?: string;
+  isIncoming?: boolean;
+  onAnswer?: () => void;
+  onReject?: () => void;
 };
 
-export default function SimulatedCallModal({
+export function SimulatedCallModal({
   visible,
   onClose,
   coachName,
   coachAvatar,
   callType,
+  channelName,
+  recipientId,
+  isIncoming = false,
+  onAnswer,
+  onReject,
 }: SimulatedCallModalProps) {
   const insets = useSafeAreaInsets();
-  const [callState, setCallState] = useState<'ringing' | 'connected'>('ringing');
+  const [callState, setCallState] = useState<'ringing' | 'incoming' | 'connected'>('ringing');
   const [duration, setDuration] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [isSpeaker, setIsSpeaker] = useState(false);
   const [isVideoOff, setIsVideoOff] = useState(false);
+  
+  const [agoraToken, setAgoraToken] = useState<string | null>(null);
+  const [agoraAppId, setAgoraAppId] = useState<string | null>(null);
+  const [agoraChannel, setAgoraChannel] = useState<string | null>(null);
+  const webViewRef = useRef<any>(null);
 
   // Pulse animation
   const pulseScale = useSharedValue(1);
   const dotOpacity = useSharedValue(1);
 
-  // Ringing timeout
+  // Initialize Agora Call / Token & Signaling
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
+    let isMounted = true;
     if (visible) {
       setDuration(0);
-      setCallState('ringing');
-      
-      // Simulate ringing for 3 seconds before connecting
-      timer = setTimeout(() => {
-        setCallState('connected');
-      }, 3000);
+      setIsMuted(false);
+      setIsSpeaker(false);
+      setIsVideoOff(false);
+
+      if (isIncoming) {
+        setCallState('incoming');
+      } else {
+        setCallState('ringing');
+        const initCall = async () => {
+          try {
+            const user = await sessionService.getUserSession();
+            const currentUserId = user?.id || 'me';
+            const currentUserName = user?.prenom ? `${user.prenom} ${user.nom}` : 'Utilisateur';
+            const currentUserAvatar = user?.photoProfil || 'https://ui-avatars.com/api/?name=User';
+            
+            const targetChannel = channelName || `call_${[currentUserId, recipientId || 'other'].sort().join('_')}`;
+            if (isMounted) setAgoraChannel(targetChannel);
+
+            const tokenRes = await agoraApiService.getToken(targetChannel);
+            if (isMounted) {
+              setAgoraToken(tokenRes.token);
+              setAgoraAppId(tokenRes.appId);
+            }
+
+            if (recipientId) {
+              await agoraApiService.initiateCall({
+                type: 'INITIATE',
+                recipientId,
+                callerId: currentUserId,
+                callerName: currentUserName,
+                callerAvatar: currentUserAvatar,
+                callType,
+                channelName: targetChannel,
+                token: tokenRes.token,
+                appId: tokenRes.appId,
+              });
+            }
+          } catch (error) {
+            console.error('[SimulatedCallModal] Erreur initialisation Agora:', error);
+          }
+        };
+        initCall();
+      }
     }
-    return () => clearTimeout(timer);
-  }, [visible]);
+    return () => {
+      isMounted = false;
+    };
+  }, [visible, isIncoming, channelName, recipientId, callType]);
+
+  // Listen for Call Signals (ANSWER, REJECT, END)
+  useEffect(() => {
+    if (!visible) return;
+
+    const removeListener = messagingSocketService.addCallListener((signal) => {
+      console.log('[SimulatedCallModal] Signal reçu via STOMP:', signal);
+      if (signal.type === 'ANSWER') {
+        setCallState('connected');
+      } else if (signal.type === 'REJECT' || signal.type === 'END') {
+        onClose();
+      }
+    });
+
+    return () => {
+      removeListener();
+    };
+  }, [visible, onClose]);
 
   // Duration timer
   useEffect(() => {
@@ -122,9 +198,192 @@ export default function SimulatedCallModal({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
+  const handleAnswerCall = async () => {
+    try {
+      if (onAnswer) onAnswer();
+      setCallState('connected');
+      const targetChannel = channelName || agoraChannel || 'default_channel';
+      const tokenRes = await agoraApiService.getToken(targetChannel);
+      setAgoraToken(tokenRes.token);
+      setAgoraAppId(tokenRes.appId);
+      setAgoraChannel(targetChannel);
+
+      if (recipientId) {
+        await agoraApiService.sendSignal({
+          type: 'ANSWER',
+          recipientId,
+          channelName: targetChannel,
+        });
+      }
+    } catch (e) {
+      console.error('[SimulatedCallModal] Erreur réponse Agora:', e);
+    }
+  };
+
+  const handleRejectCall = async () => {
+    try {
+      if (onReject) onReject();
+      if (recipientId) {
+        await agoraApiService.sendSignal({
+          type: 'REJECT',
+          recipientId,
+          channelName: channelName || agoraChannel || 'default_channel',
+        });
+      }
+    } catch (e) {}
+    onClose();
+  };
+
+  const handleEndCall = async () => {
+    try {
+      if (webViewRef.current) {
+        webViewRef.current.postMessage(JSON.stringify({ action: 'leave' }));
+      }
+      if (recipientId) {
+        await agoraApiService.sendSignal({
+          type: 'END',
+          recipientId,
+          channelName: channelName || agoraChannel || 'default_channel',
+        });
+      }
+    } catch (e) {}
+    onClose();
+  };
+
+  const toggleMute = () => {
+    const next = !isMuted;
+    setIsMuted(next);
+    if (webViewRef.current) {
+      webViewRef.current.postMessage(JSON.stringify({ action: 'toggleMute' }));
+    }
+  };
+
+  const toggleVideo = () => {
+    const next = !isVideoOff;
+    setIsVideoOff(next);
+    if (webViewRef.current) {
+      webViewRef.current.postMessage(JSON.stringify({ action: 'toggleVideo' }));
+    }
+  };
+
   if (!visible) return null;
 
   const isRinging = callState === 'ringing';
+  const isIncomingState = callState === 'incoming';
+
+  // HTML content for Agora Web SDK inside WebView / iframe
+  const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.22.0.js"></script>
+  <style>
+    body { margin: 0; padding: 0; background-color: #0B1014; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    #remote-playerlist { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; display: flex; align-items: center; justify-content: center; }
+    #local-player { width: 120px; height: 160px; position: absolute; bottom: 160px; right: 20px; z-index: 10; border-radius: 16px; overflow: hidden; border: 2px solid rgba(255,255,255,0.4); background: #1E2D2F; box-shadow: 0 8px 15px rgba(0,0,0,0.5); }
+    .player { width: 100%; height: 100%; }
+    .status { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); color: #00A884; font-size: 16px; font-weight: 600; text-align: center; z-index: 5; padding: 12px 24px; background: rgba(0,0,0,0.7); border-radius: 20px; border: 1px solid rgba(0,168,132,0.3); }
+  </style>
+</head>
+<body>
+  <div id="status" class="status">Connexion au salon Agora en cours...</div>
+  <div id="remote-playerlist"></div>
+  <div id="local-player"></div>
+  <script>
+    var client = AgoraRTC.createClient({ mode: "rtc", codec: "vp8" });
+    var localTracks = { videoTrack: null, audioTrack: null };
+    var remoteUsers = {};
+    var appId = "${agoraAppId || 'MOCK_AGORA_APP_ID'}";
+    var channel = "${agoraChannel || 'test_channel'}";
+    var token = ${agoraToken ? '"' + agoraToken + '"' : 'null'};
+    var uid = null;
+    var callType = "${callType}";
+    var isMuted = false;
+    var isVideoOff = false;
+
+    async function init() {
+      try {
+        if (appId === "MOCK_AGORA_APP_ID" || appId === "VOTRE_APP_ID" || !appId) {
+          document.getElementById("status").innerHTML = "⚡ Mode Dev / Simulation Agora<br><span style='font-size:12px;color:#8696A0;'>(Clés Agora non configurées sur le serveur)</span>";
+          return;
+        }
+
+        client.on("user-published", async (user, mediaType) => {
+          await client.subscribe(user, mediaType);
+          if (mediaType === "video") {
+            document.getElementById("status").style.display = "none";
+            const remoteVideoTrack = user.videoTrack;
+            const playerContainer = document.createElement("div");
+            playerContainer.id = "player-" + user.uid;
+            playerContainer.className = "player";
+            document.getElementById("remote-playerlist").appendChild(playerContainer);
+            remoteVideoTrack.play(playerContainer);
+          }
+          if (mediaType === "audio") {
+            user.audioTrack.play();
+          }
+        });
+
+        client.on("user-unpublished", (user, mediaType) => {
+          if (mediaType === "video") {
+            const playerContainer = document.getElementById("player-" + user.uid);
+            if (playerContainer) playerContainer.remove();
+          }
+        });
+
+        uid = await client.join(appId, channel, token || null, null);
+
+        if (callType === "video") {
+          localTracks.audioTrack = await AgoraRTC.createMicrophoneAudioTrack();
+          localTracks.videoTrack = await AgoraRTC.createCameraVideoTrack();
+          document.getElementById("status").style.display = "none";
+          localTracks.videoTrack.play("local-player");
+          await client.publish([localTracks.audioTrack, localTracks.videoTrack]);
+        } else {
+          localTracks.audioTrack = await AgoraRTC.createMicrophoneAudioTrack();
+          document.getElementById("status").innerHTML = "🎧 Appel Audio Agora Connecté";
+          await client.publish([localTracks.audioTrack]);
+        }
+        window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'connected', uid }));
+      } catch (e) {
+        console.error(e);
+        document.getElementById("status").innerHTML = "⚠️ Erreur Agora: " + e.message;
+        window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'error', error: e.message }));
+      }
+    }
+
+    window.addEventListener("message", function(event) {
+      try {
+        var msg = JSON.parse(event.data);
+        if (msg.action === "toggleMute" && localTracks.audioTrack) {
+          isMuted = !isMuted;
+          localTracks.audioTrack.setEnabled(!isMuted);
+        }
+        if (msg.action === "toggleVideo" && localTracks.videoTrack) {
+          isVideoOff = !isVideoOff;
+          localTracks.videoTrack.setEnabled(!isVideoOff);
+          document.getElementById("local-player").style.display = isVideoOff ? "none" : "block";
+        }
+        if (msg.action === "leave") {
+          leave();
+        }
+      } catch(e) {}
+    });
+
+    async function leave() {
+      for (trackName in localTracks) {
+        var track = localTracks[trackName];
+        if(track) { track.stop(); track.close(); localTracks[trackName] = null; }
+      }
+      await client.leave();
+    }
+
+    init();
+  </script>
+</body>
+</html>
+  `;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -156,51 +415,104 @@ export default function SimulatedCallModal({
                   <Reanimated.Text style={[styles.callStateText, dotStyle]}>
                     Appel sortant...
                   </Reanimated.Text>
+                ) : isIncomingState ? (
+                  <Reanimated.Text style={[styles.callStateText, dotStyle]}>
+                    Appel entrant...
+                  </Reanimated.Text>
                 ) : (
                   <Text style={styles.durationText}>{formatTime(duration)}</Text>
                 )}
               </View>
+
+              {isIncomingState && (
+                <View style={styles.incomingButtonsContainer}>
+                  <TouchableOpacity style={styles.rejectBtn} onPress={handleRejectCall}>
+                    <Ionicons name="call" size={28} color="#FFF" style={{ transform: [{ rotate: '135deg' }] }} />
+                    <Text style={styles.btnLabel}>Refuser</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.answerBtn} onPress={handleAnswerCall}>
+                    <Ionicons name="call" size={28} color="#FFF" />
+                    <Text style={styles.btnLabel}>Accepter</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
 
-            <Reanimated.View
-              entering={SlideInDown.delay(200).springify()}
-              exiting={SlideOutDown}
-              style={[styles.controlsContainer, { paddingBottom: insets.bottom + 40 }]}
-            >
-              <BlurView intensity={20} tint="dark" style={styles.glassBackground}>
-                <TouchableOpacity
-                  style={[styles.controlBtn, isSpeaker && styles.controlBtnActive]}
-                  onPress={() => setIsSpeaker(!isSpeaker)}
-                >
-                  <Ionicons name={isSpeaker ? 'volume-high' : 'volume-medium'} size={26} color="#FFF" />
-                </TouchableOpacity>
+            {/* Hidden WebView for Audio Agora stream when connected */}
+            {callState === 'connected' && (
+              <View style={{ width: 0, height: 0, overflow: 'hidden', position: 'absolute' }}>
+                {Platform.OS === 'web' ? (
+                  <iframe srcDoc={htmlContent} style={{ width: 0, height: 0, border: 'none' }} allow="microphone; autoplay" />
+                ) : (
+                  <WebView ref={webViewRef} source={{ html: htmlContent }} javaScriptEnabled={true} mediaPlaybackRequiresUserAction={false} allowsInlineMediaPlayback={true} originWhitelist={['*']} />
+                )}
+              </View>
+            )}
 
-                <TouchableOpacity
-                  style={[styles.controlBtn, isMuted && styles.controlBtnActive]}
-                  onPress={() => setIsMuted(!isMuted)}
-                >
-                  <Ionicons name={isMuted ? 'mic-off' : 'mic'} size={26} color="#FFF" />
-                </TouchableOpacity>
+            {!isIncomingState && (
+              <Reanimated.View
+                entering={SlideInDown.delay(200).springify()}
+                exiting={SlideOutDown}
+                style={[styles.controlsContainer, { paddingBottom: insets.bottom + 40 }]}
+              >
+                <BlurView intensity={20} tint="dark" style={styles.glassBackground}>
+                  <TouchableOpacity
+                    style={[styles.controlBtn, isSpeaker && styles.controlBtnActive]}
+                    onPress={() => setIsSpeaker(!isSpeaker)}
+                  >
+                    <Ionicons name={isSpeaker ? 'volume-high' : 'volume-medium'} size={26} color="#FFF" />
+                  </TouchableOpacity>
 
-                <TouchableOpacity style={styles.endCallBtn} onPress={onClose}>
-                  <Ionicons name="call" size={32} color="#FFF" style={{ transform: [{ rotate: '135deg' }] }} />
-                </TouchableOpacity>
-              </BlurView>
-            </Reanimated.View>
+                  <TouchableOpacity
+                    style={[styles.controlBtn, isMuted && styles.controlBtnActive]}
+                    onPress={toggleMute}
+                  >
+                    <Ionicons name={isMuted ? 'mic-off' : 'mic'} size={26} color="#FFF" />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity style={styles.endCallBtn} onPress={handleEndCall}>
+                    <Ionicons name="call" size={32} color="#FFF" style={{ transform: [{ rotate: '135deg' }] }} />
+                  </TouchableOpacity>
+                </BlurView>
+              </Reanimated.View>
+            )}
           </View>
         ) : (
           // --- VIDEO CALL UI ---
           <View style={styles.absoluteFill}>
-            {/* Coach's simulated video feed */}
-            <Image
-              source={{ uri: coachAvatar }}
-              style={styles.absoluteFill}
-              blurRadius={isRinging ? 20 : 0}
-              contentFit="cover"
-            />
+            {/* When connected, show real Agora Video Feed */}
+            {callState === 'connected' ? (
+              <View style={styles.absoluteFill}>
+                {Platform.OS === 'web' ? (
+                  <iframe
+                    srcDoc={htmlContent}
+                    style={{ width: '100%', height: '100%', border: 'none', position: 'absolute', top: 0, left: 0 }}
+                    allow="camera; microphone; autoplay"
+                  />
+                ) : (
+                  <WebView
+                    ref={webViewRef}
+                    source={{ html: htmlContent }}
+                    style={styles.absoluteFill}
+                    javaScriptEnabled={true}
+                    domStorageEnabled={true}
+                    mediaPlaybackRequiresUserAction={false}
+                    allowsInlineMediaPlayback={true}
+                    originWhitelist={['*']}
+                  />
+                )}
+              </View>
+            ) : (
+              // Background image while ringing or incoming
+              <Image
+                source={{ uri: coachAvatar }}
+                style={styles.absoluteFill}
+                blurRadius={20}
+                contentFit="cover"
+              />
+            )}
             
-            {/* Darken if ringing */}
-            {isRinging && (
+            {(isRinging || isIncomingState) && (
                <View style={[styles.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.5)' }]} />
             )}
 
@@ -214,13 +526,33 @@ export default function SimulatedCallModal({
                 <Reanimated.Text style={[styles.callStateText, dotStyle]}>
                   Sonnerie en cours...
                 </Reanimated.Text>
+              ) : isIncomingState ? (
+                <Reanimated.Text style={[styles.callStateText, dotStyle]}>
+                  Appel vidéo entrant...
+                </Reanimated.Text>
               ) : (
                 <Text style={styles.durationText}>{formatTime(duration)}</Text>
               )}
             </LinearGradient>
 
-            {/* Simulated User PiP (Picture in Picture) */}
-            {!isRinging && (
+            {/* Incoming Call buttons */}
+            {isIncomingState && (
+              <View style={[styles.content, { zIndex: 20 }]}>
+                <View style={styles.incomingButtonsContainer}>
+                  <TouchableOpacity style={styles.rejectBtn} onPress={handleRejectCall}>
+                    <Ionicons name="call" size={28} color="#FFF" style={{ transform: [{ rotate: '135deg' }] }} />
+                    <Text style={styles.btnLabel}>Refuser</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.answerBtn} onPress={handleAnswerCall}>
+                    <Ionicons name="call" size={28} color="#FFF" />
+                    <Text style={styles.btnLabel}>Accepter</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+
+            {/* User PiP (Picture in Picture) while ringing */}
+            {isRinging && (
               <Reanimated.View entering={ZoomIn.delay(300).springify()} style={styles.pipContainer}>
                 {isVideoOff ? (
                   <View style={styles.pipMuted}>
@@ -236,31 +568,33 @@ export default function SimulatedCallModal({
             )}
 
             {/* Bottom Controls */}
-            <Reanimated.View
-              entering={SlideInDown.delay(200).springify()}
-              exiting={SlideOutDown}
-              style={[styles.controlsContainer, { paddingBottom: insets.bottom + 40 }]}
-            >
-              <BlurView intensity={30} tint="dark" style={styles.glassBackground}>
-                <TouchableOpacity
-                  style={[styles.controlBtn, isVideoOff && styles.controlBtnActive]}
-                  onPress={() => setIsVideoOff(!isVideoOff)}
-                >
-                  <Ionicons name={isVideoOff ? 'videocam-off' : 'videocam'} size={26} color="#FFF" />
-                </TouchableOpacity>
+            {!isIncomingState && (
+              <Reanimated.View
+                entering={SlideInDown.delay(200).springify()}
+                exiting={SlideOutDown}
+                style={[styles.controlsContainer, { paddingBottom: insets.bottom + 40 }]}
+              >
+                <BlurView intensity={30} tint="dark" style={styles.glassBackground}>
+                  <TouchableOpacity
+                    style={[styles.controlBtn, isVideoOff && styles.controlBtnActive]}
+                    onPress={toggleVideo}
+                  >
+                    <Ionicons name={isVideoOff ? 'videocam-off' : 'videocam'} size={26} color="#FFF" />
+                  </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={[styles.controlBtn, isMuted && styles.controlBtnActive]}
-                  onPress={() => setIsMuted(!isMuted)}
-                >
-                  <Ionicons name={isMuted ? 'mic-off' : 'mic'} size={26} color="#FFF" />
-                </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.controlBtn, isMuted && styles.controlBtnActive]}
+                    onPress={toggleMute}
+                  >
+                    <Ionicons name={isMuted ? 'mic-off' : 'mic'} size={26} color="#FFF" />
+                  </TouchableOpacity>
 
-                <TouchableOpacity style={styles.endCallBtn} onPress={onClose}>
-                  <Ionicons name="call" size={32} color="#FFF" style={{ transform: [{ rotate: '135deg' }] }} />
-                </TouchableOpacity>
-              </BlurView>
-            </Reanimated.View>
+                  <TouchableOpacity style={styles.endCallBtn} onPress={handleEndCall}>
+                    <Ionicons name="call" size={32} color="#FFF" style={{ transform: [{ rotate: '135deg' }] }} />
+                  </TouchableOpacity>
+                </BlurView>
+              </Reanimated.View>
+            )}
           </View>
         )}
       </Reanimated.View>
@@ -285,7 +619,7 @@ const styles = StyleSheet.create({
   textContainer: {
     alignItems: 'center',
     marginTop: 60,
-    height: 100, // Fixed height to prevent layout shift
+    height: 100,
   },
   callStateText: {
     color: '#00A884',
@@ -415,4 +749,46 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#0B1014',
   },
+  incomingButtonsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 40,
+    marginTop: 30,
+  },
+  answerBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: '#00A884',
+    shadowColor: '#00A884',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  rejectBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    backgroundColor: '#EF4444',
+    shadowColor: '#EF4444',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  btnLabel: {
+    color: '#FFF',
+    fontSize: 12,
+    fontFamily: Fonts?.medium,
+    position: 'absolute',
+    bottom: -22,
+  },
 });
+
+export default SimulatedCallModal;

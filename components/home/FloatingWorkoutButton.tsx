@@ -6,7 +6,11 @@ import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/context/theme';
 import { useTranslation } from 'react-i18next';
 
-export const FloatingWorkoutButton = () => {
+interface FloatingWorkoutButtonProps {
+  onPress?: () => void;
+}
+
+export const FloatingWorkoutButton: React.FC<FloatingWorkoutButtonProps> = ({ onPress }) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const router = useRouter();
@@ -15,7 +19,7 @@ export const FloatingWorkoutButton = () => {
   return (
     <TouchableOpacity 
       style={styles.fab}
-      onPress={() => router.push('/workout/workout-player')}
+      onPress={onPress || (() => router.push('/workout/workout-session'))}
     >
       <Ionicons name="play" size={20} color={colors.primaryText} style={{ marginRight: 8 }} />
       <Text style={styles.fabText}>{t('home.startNewWorkout')}</Text>

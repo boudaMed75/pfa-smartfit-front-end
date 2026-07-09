@@ -37,7 +37,7 @@ interface Props {
   recordingState: boolean;
   sendingAudio: boolean;
   playingAudioUrl: string | null;
-  playbackProgress: number;
+  playbackProgress?: number;
   onPlayAudio: (url: string) => void;
   onBack: () => void;
   onVideoCall?: () => void;
@@ -178,7 +178,7 @@ export default function WhatsAppChatScreen(props: Props) {
                 msg={item}
                 fromMe={item.senderId === props.currentUserId}
                 playingAudioUrl={props.playingAudioUrl}
-                playbackProgress={props.playbackProgress}
+                playbackProgress={props.playbackProgress || 0}
                 onPlayAudio={props.onPlayAudio}
                 index={index}
                 onLongPress={() => {}}

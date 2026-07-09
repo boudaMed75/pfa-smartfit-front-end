@@ -34,6 +34,11 @@ export const messagingApiService = {
     await authApi.put(`${CHAT_PREFIX}/read/${conversationId}`);
   },
 
+  async sendMessage(dto: Partial<ChatMessageDto>): Promise<ChatMessageDto> {
+    const response = await authApi.post<ChatMessageDto>(`${CHAT_PREFIX}/send`, dto);
+    return normalizeMessageMediaUrls(response.data);
+  },
+
   async uploadAudio(
     fileUri: string,
     fileName: string = 'voice_message.mp4',

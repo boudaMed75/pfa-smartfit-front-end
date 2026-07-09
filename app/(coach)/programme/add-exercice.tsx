@@ -14,7 +14,7 @@ import { ExerciceDto, BodyPartDto, TargetDto, EquipmentDto } from '@/models/exer
 import { SeanceEntrainementDto } from '@/models/seanceEntrainement';
 
 export default function AddExerciceScreen() {
-  const { seanceId, seanceData } = useLocalSearchParams();
+  const { seanceId, seanceData, isClientSession } = useLocalSearchParams();
   const router = useRouter();
   const { colors } = useTheme();
 
@@ -83,7 +83,8 @@ export default function AddExerciceScreen() {
       params: { 
         seanceId, 
         seanceData, 
-        exerciceData: JSON.stringify(exercice) 
+        exerciceData: JSON.stringify(exercice),
+        isClientSession: String(isClientSession || '')
       }
     });
   };

@@ -1,10 +1,12 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Colors, Fonts } from '@/constants/theme';
 import { useTheme } from '@/context/theme';
+import { seanceEntrainementCoachService } from '@/api-service/coach-service/seanceEntrainementCoachService';
+import { exerciceReferenceCoachService } from '@/api-service/coach-service/exerciceReferenceCoachService';
 
 export default function SeanceDetailsScreen() {
   const router = useRouter();
@@ -12,8 +14,75 @@ export default function SeanceDetailsScreen() {
   const { colors } = useTheme();
   const styles = makeStyles(colors);
 
-  // Mock data based on ID
-  const session = {
+  const [session, setSession] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadSession = async () => {
+    try {
+      setLoading(true);
+      try {
+        const clientSeance = await seanceEntrainementCoachService.getSeancePlanifieeById(id as string);
+        if (clientSeance) {
+          setSession({
+            id: clientSeance.id,
+            clientName: clientSeance.sportifNomComplet || 'Client',
+            date: clientSeance.jourSemaine || 'Aujourd\'hui',
+            time: clientSeance.heurePrevue || '10:00 - 11:00',
+            type: clientSeance.seanceTitre || 'Entraînement',
+            notes: clientSeance.remarqueCoach || clientSeance.seanceDescription || 'Aucune note particulière.',
+            location: 'Salle Principale',
+            exercices: clientSeance.exercices || [],
+            status: clientSeance.estCompletee ? 'completed' : 'upcoming',
+            raw: clientSeance,
+            isClientSession: true
+          });
+          return;
+        }
+      } catch (clientErr) {
+        // Fallback to template session
+      }
+
+      const data = await seanceEntrainementCoachService.getSeance(id as string);
+      if (data) {
+        setSession({
+          id: data.id,
+          clientName: 'Séance Programme',
+          date: data.jourSemaine || 'Aujourd\'hui',
+          time: (data as any).heurePrevue || data.dateHeurePrevue || '10:00 - 11:00',
+          type: data.titre || 'Entraînement',
+          notes: data.description || 'Aucune note particulière.',
+          location: 'Salle Principale',
+          exercices: data.exercices || [],
+          status: 'upcoming',
+          raw: data,
+          isClientSession: false
+        });
+      }
+    } catch (err) {
+      console.log("Seance non trouvee via API, fallback mock", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (id) loadSession();
+  }, [id]);
+
+  const handleDeleteExercice = async (exId: string, e: any) => {
+    e.stopPropagation();
+    try {
+      setLoading(true);
+      await exerciceReferenceCoachService.delete(exId);
+      await loadSession();
+    } catch (error) {
+      console.error("Erreur suppression exercice", error);
+      Alert.alert("Erreur", "Impossible de supprimer cet exercice.");
+      setLoading(false);
+    }
+  };
+
+  const displaySession = session || {
     id,
     clientName: 'Alice Dubois',
     date: '15 Avr 2026',
@@ -31,14 +100,35 @@ export default function SeanceDetailsScreen() {
   const handleCancel = () => {
     Alert.alert('Annuler la séance', 'Êtes-vous sûr de vouloir annuler cette séance ?', [
       { text: 'Non', style: 'cancel' },
-      { text: 'Oui, annuler', style: 'destructive', onPress: () => router.back() }
+      { 
+        text: 'Oui, annuler', 
+        style: 'destructive', 
+        onPress: async () => {
+          try {
+            await seanceEntrainementCoachService.supprimerSeancePlanifiee(id as string);
+          } catch (e) {
+            console.log("Suppression locale / fallback");
+          }
+          router.back();
+        } 
+      }
     ]);
   };
 
   const handleComplete = () => {
     Alert.alert('Séance terminée', 'Marquer cette séance comme terminée ?', [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Confirmer', onPress: () => router.back() }
+      { 
+        text: 'Confirmer', 
+        onPress: async () => {
+          try {
+            await seanceEntrainementCoachService.validerSeancePlanifiee(id as string);
+          } catch (e) {
+            console.log("Validation locale / fallback");
+          }
+          router.back();
+        } 
+      }
     ]);
   };
 
@@ -49,8 +139,11 @@ export default function SeanceDetailsScreen() {
         <TouchableOpacity onPress={() => router.back()} style={styles.iconBtn}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Détails de la séance</Text>
-        <TouchableOpacity style={styles.iconBtn} onPress={() => router.push({ pathname: '/social/chat', params: { coachName: session.clientName } })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={styles.headerTitle}>Détails de la séance</Text>
+          {loading && <ActivityIndicator size="small" color={colors.primary} />}
+        </View>
+        <TouchableOpacity style={styles.iconBtn} onPress={() => router.push({ pathname: '/(coach)/chat/[id]', params: { id: displaySession.id, clientName: displaySession.clientName } } as any)}>
           <MaterialCommunityIcons name="chat-outline" size={24} color={colors.text} />
         </TouchableOpacity>
       </View>
@@ -59,9 +152,9 @@ export default function SeanceDetailsScreen() {
         
         {/* Status Badge */}
         <View style={styles.statusContainer}>
-          <View style={[styles.statusBadge, session.status === 'upcoming' ? styles.statusUpcoming : styles.statusCompleted]}>
-            <Text style={[styles.statusText, session.status === 'upcoming' ? styles.statusTextUpcoming : styles.statusTextCompleted]}>
-              {session.status === 'upcoming' ? 'À venir' : 'Terminée'}
+          <View style={[styles.statusBadge, displaySession.status === 'upcoming' ? styles.statusUpcoming : styles.statusCompleted]}>
+            <Text style={[styles.statusText, displaySession.status === 'upcoming' ? styles.statusTextUpcoming : styles.statusTextCompleted]}>
+              {displaySession.status === 'upcoming' ? 'À venir' : 'Terminée'}
             </Text>
           </View>
         </View>
@@ -72,7 +165,7 @@ export default function SeanceDetailsScreen() {
             <MaterialCommunityIcons name="account" size={20} color={colors.primary} />
             <Text style={styles.cardTitle}>Client</Text>
           </View>
-          <Text style={styles.clientName}>{session.clientName}</Text>
+          <Text style={styles.clientName}>{displaySession.clientName}</Text>
           <TouchableOpacity style={styles.profileLink}>
             <Text style={styles.profileLinkText}>Voir le profil du client</Text>
             <MaterialCommunityIcons name="chevron-right" size={16} color={colors.primary} />
@@ -87,7 +180,7 @@ export default function SeanceDetailsScreen() {
             </View>
             <View style={styles.infoTextCol}>
               <Text style={styles.infoLabel}>Date</Text>
-              <Text style={styles.infoValue}>{session.date}</Text>
+              <Text style={styles.infoValue}>{displaySession.date}</Text>
             </View>
           </View>
           
@@ -99,7 +192,7 @@ export default function SeanceDetailsScreen() {
             </View>
             <View style={styles.infoTextCol}>
               <Text style={styles.infoLabel}>Heure</Text>
-              <Text style={styles.infoValue}>{session.time}</Text>
+              <Text style={styles.infoValue}>{displaySession.time}</Text>
             </View>
           </View>
 
@@ -111,7 +204,7 @@ export default function SeanceDetailsScreen() {
             </View>
             <View style={styles.infoTextCol}>
               <Text style={styles.infoLabel}>Lieu</Text>
-              <Text style={styles.infoValue}>{session.location}</Text>
+              <Text style={styles.infoValue}>{displaySession.location}</Text>
             </View>
           </View>
         </View>
@@ -122,29 +215,42 @@ export default function SeanceDetailsScreen() {
             <MaterialCommunityIcons name="dumbbell" size={20} color={colors.primary} />
             <Text style={styles.cardTitle}>Type d'entraînement</Text>
           </View>
-          <Text style={styles.workoutType}>{session.type}</Text>
+          <Text style={styles.workoutType}>{displaySession.type}</Text>
         </View>
 
         {/* Exercises */}
         <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <MaterialCommunityIcons name="format-list-bulleted" size={20} color={colors.primary} />
-            <Text style={styles.cardTitle}>Exercices ({session.exercices.length})</Text>
+          <View style={[styles.cardHeader, { justifyContent: 'space-between', alignItems: 'center' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <MaterialCommunityIcons name="format-list-bulleted" size={20} color={colors.primary} />
+              <Text style={styles.cardTitle}>Exercices ({displaySession.exercices.length})</Text>
+            </View>
+            <TouchableOpacity 
+              onPress={() => router.push({ pathname: '/programme/add-exercice', params: { seanceId: displaySession.id, isClientSession: displaySession.isClientSession ? 'true' : '' } } as any)}
+              style={{ backgroundColor: colors.primary + '20', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 }}
+            >
+              <Text style={{ color: colors.primary, fontFamily: Fonts.bold, fontSize: 12 }}>+ Ajouter</Text>
+            </TouchableOpacity>
           </View>
-          {session.exercices.map((ex, index) => (
+          {displaySession.exercices.map((ex: any, index: number) => (
             <TouchableOpacity 
               key={ex.id || index} 
               style={[styles.exerciseCard, { borderColor: colors.border }]}
-              onPress={() => router.push({ pathname: '/programme/exercice-reference/[id]', params: { id: ex.id } })}
+              onPress={() => router.push({ pathname: '/(coach)/exercice/detail/[id]', params: { id: ex.id || String(index + 1) } } as any)}
             >
               <View style={styles.exerciseNumber}>
                 <Text style={{ color: colors.text, fontFamily: Fonts.bold }}>{index + 1}</Text>
               </View>
               <View style={styles.exerciseInfo}>
-                <Text style={[styles.exerciseName, { color: colors.text }]}>{ex.nom}</Text>
-                <Text style={[styles.exerciseMuscle, { color: colors.textMuted }]}>{ex.muscleCible}</Text>
+                <Text style={[styles.exerciseName, { color: colors.text }]}>{ex.nom || ex.titre || `Exercice ${index + 1}`}</Text>
+                <Text style={[styles.exerciseMuscle, { color: colors.textMuted }]}>{ex.muscleCible || ex.groupeMusculaire || 'Musculation'}</Text>
               </View>
-              <View style={styles.exerciseAction}>
+              <View style={[styles.exerciseAction, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
+                {ex.id && (
+                  <TouchableOpacity onPress={(e) => handleDeleteExercice(ex.id, e)} style={{ padding: 6 }}>
+                    <MaterialCommunityIcons name="trash-can-outline" size={20} color="#FF5252" />
+                  </TouchableOpacity>
+                )}
                 <MaterialCommunityIcons name="chevron-right" size={24} color={colors.textMuted} />
               </View>
             </TouchableOpacity>
@@ -157,7 +263,7 @@ export default function SeanceDetailsScreen() {
             <MaterialCommunityIcons name="note-text-outline" size={20} color={colors.primary} />
             <Text style={styles.cardTitle}>Notes du Coach</Text>
           </View>
-          <Text style={styles.notesText}>{session.notes}</Text>
+          <Text style={styles.notesText}>{displaySession.notes}</Text>
         </View>
 
       </ScrollView>
@@ -298,15 +404,12 @@ const makeStyles = (colors: any) => StyleSheet.create({
     fontFamily: Fonts?.bold,
     color: colors.text,
   },
-  
-  // Exercise Card
   exerciseCard: { flexDirection: 'row', alignItems: 'center', padding: 12, borderRadius: 12, borderWidth: 1, marginBottom: 8 },
   exerciseNumber: { width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(128,128,128,0.1)', justifyContent: 'center', alignItems: 'center', marginRight: 12 },
   exerciseInfo: { flex: 1 },
   exerciseName: { fontSize: 15, fontFamily: Fonts.semiBold, marginBottom: 2 },
   exerciseMuscle: { fontSize: 12, fontFamily: Fonts.regular },
   exerciseAction: { padding: 4 },
-
   notesText: {
     fontSize: 15,
     fontFamily: Fonts?.regular,

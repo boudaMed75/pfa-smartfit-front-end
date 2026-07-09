@@ -198,12 +198,19 @@ export default function WorkoutSessionScreen() {
 
   const { vol, sets } = computeStats(exercises);
 
-  const { programmeId } = useLocalSearchParams();
+  const { programmeId, startTime: paramStartTime } = useLocalSearchParams();
+  const sessionStartTimeRef = useRef<string>(
+    paramStartTime ? (Array.isArray(paramStartTime) ? paramStartTime[0] : paramStartTime) : new Date().toISOString()
+  );
 
   const handleFinish = () => {
     const params = new URLSearchParams();
     if (programmeId) params.append('programmeId', programmeId as string);
-    router.push(`/workout/finish-workout?${params.toString()}` as Href);
+    params.append('duration', seconds.toString());
+    params.append('volume', vol.toString());
+    params.append('startTime', sessionStartTimeRef.current);
+    params.append('endTime', new Date().toISOString());
+    router.push(`/workout/workout-finish?${params.toString()}` as Href);
   };
 
   return (

@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { StyleSheet, View, Text, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from 'expo-router';
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/context/theme';
 import { useTranslation } from 'react-i18next';
@@ -30,9 +31,9 @@ export const MyActivitiesSection = () => {
     try {
       const data = await activityService.getMyActivities(pageNumber, 10);
       if (pageNumber === 0) {
-        setActivities(data.content);
+        setActivities(data.content || []);
       } else {
-        setActivities((prev) => [...prev, ...data.content]);
+        setActivities((prev) => [...prev, ...(data.content || [])]);
       }
       setHasMore(!data.last);
       setPage(pageNumber);
@@ -45,23 +46,33 @@ export const MyActivitiesSection = () => {
     }
   };
 
-  useEffect(() => {
-    fetchActivities(0);
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      fetchActivities(0);
+    }, [])
+  );
 
   /** Convert duration seconds to readable string */
-  const formatDuration = (start: string, end?: string): string => {
-    if (!end) return '—';
-    const diff = Math.floor((new Date(end).getTime() - new Date(start).getTime()) / 1000);
+  const formatDuration = (start?: string, end?: string): string => {
+    if (!start || !end) return '—';
+    const startDate = new Date(start);
+    const endDate = new Date(end);
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) return '—';
+    const diff = Math.floor((endDate.getTime() - startDate.getTime()) / 1000);
+    if (diff <= 0) return '—';
     const h = Math.floor(diff / 3600);
     const m = Math.floor((diff % 3600) / 60);
-    if (h > 0) return t('home.durationHours', { hours: h, minutes: m });
-    return t('home.durationMinutes', { minutes: m });
+    const s = diff % 60;
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m${s > 0 ? ` ${s}s` : ''}`;
+    return `${s}s`;
   };
 
   /** Format time ago from ISO string */
-  const formatTimeAgo = (isoDate: string): string => {
+  const formatTimeAgo = (isoDate?: string): string => {
+    if (!isoDate) return t('home.justNow');
     const date = new Date(isoDate);
+    if (isNaN(date.getTime())) return t('home.justNow');
     const now = new Date();
     const diffMs = now.getTime() - date.getTime();
     const diffH = Math.floor(diffMs / (1000 * 60 * 60));
@@ -76,11 +87,42 @@ export const MyActivitiesSection = () => {
     });
   };
 
+  /** Calculate total volume with fallback on exercises */
+  const getVolume = (activity: WorkoutActivitySummaryDTO): string => {
+    let vol = activity.totalVolumeKg;
+    if ((vol == null || vol === 0) && activity.exercises) {
+      vol = 0;
+      for (const ex of activity.exercises) {
+        if (ex.sets) {
+          for (const s of ex.sets) {
+            vol += (s.weight || 0) * (s.reps || 0);
+          }
+        }
+      }
+    }
+    return vol != null && vol > 0 ? `${Math.round(vol)} kg` : '—';
+  };
+
+  /** Calculate PR count with fallback on exercises */
+  const getRecordsCount = (activity: WorkoutActivitySummaryDTO): number => {
+    if (activity.recordsCount != null && activity.recordsCount > 0) return activity.recordsCount;
+    let recs = 0;
+    if (activity.exercises) {
+      for (const ex of activity.exercises) {
+        if (ex.sets) {
+          for (const s of ex.sets) {
+            if (s.isPersonalRecord) recs++;
+          }
+        }
+      }
+    }
+    return recs;
+  };
+
   /** Map exercise list from API to FeedPost format */
   const mapExercises = (activity: WorkoutActivitySummaryDTO) => {
-    if (!activity.exercises || activity.exercises.length === 0) return [];
+    if (!activity.exercises || !Array.isArray(activity.exercises) || activity.exercises.length === 0) return [];
     
-    // Dictionnaire d'images fiables basées sur des mots-clés
     const getReliableImage = (exerciseName: string) => {
       const name = exerciseName.toLowerCase();
       if (name.includes('bench') || name.includes('chest') || name.includes('push')) {
@@ -98,15 +140,14 @@ export const MyActivitiesSection = () => {
       if (name.includes('core') || name.includes('abs') || name.includes('plank') || name.includes('crunch')) {
         return 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?q=80&w=2070&auto=format&fit=crop';
       }
-      // Image générique par défaut
       return 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=2070&auto=format&fit=crop';
     };
     
     return activity.exercises.map((ex) => {
       return {
-        name: ex.name.charAt(0).toUpperCase() + ex.name.slice(1),
+        name: ex.name ? ex.name.charAt(0).toUpperCase() + ex.name.slice(1) : 'Exercice',
         sets: ex.sets?.length ?? 0,
-        image: ex.gifUrl || getReliableImage(ex.name),
+        image: ex.gifUrl || getReliableImage(ex.name || ''),
       };
     });
   };
@@ -146,16 +187,16 @@ export const MyActivitiesSection = () => {
       )}
 
       {/* Activities list */}
-      {!isLoading && !error && activities.map((activity) => (
-        <View key={activity.id}>
+      {!isLoading && !error && activities.map((activity, idx) => (
+        <View key={activity.id ?? idx}>
           <FeedPost
             userName={t('home.me')}
             userAvatar={`https://ui-avatars.com/api/?name=${t('home.me')}&background=333333&color=fff&size=150`}
             timeAgo={formatTimeAgo(activity.startTime)}
-            workoutTitle={activity.title}
+            workoutTitle={activity.title || 'Workout'}
             duration={formatDuration(activity.startTime, activity.endTime)}
-            volume={activity.totalVolumeKg != null ? `${activity.totalVolumeKg} kg` : '—'}
-            recordsCount={activity.recordsCount ?? 0}
+            volume={getVolume(activity)}
+            recordsCount={getRecordsCount(activity)}
             exercises={mapExercises(activity)}
             activityId={activity.id}
           />

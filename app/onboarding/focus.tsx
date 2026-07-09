@@ -126,7 +126,7 @@ export default function FocusStepScreen() {
                 activeOpacity={0.7}
               >
                 <Text style={[styles.pillText, isSelected ? styles.pillTextSelected : styles.pillTextUnselected]}>
-                  {t(`onboarding.focus.${area}`)}
+                  {t(`onboarding.focus.${area === 'full_body' ? 'fullBody' : area}`)}
                 </Text>
               </TouchableOpacity>
             );

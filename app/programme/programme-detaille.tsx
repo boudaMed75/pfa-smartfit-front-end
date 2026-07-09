@@ -157,6 +157,10 @@ export default function ProgrammeDetailleScreen() {
 
   const handleEnroll = async () => {
     if (!program) return;
+    if (!seances || seances.length === 0) {
+      Alert.alert("Information", "Ce programme ne contient aucune séance d'entraînement pour le moment. Inscription impossible.");
+      return;
+    }
     if (program.modePlanification === 'DATES_FLEXIBLES') {
       const initialPlanning: Record<string, { jourSemaine: string; heurePrevue: Date }> = {};
       seances.forEach(s => {
@@ -202,17 +206,33 @@ export default function ProgrammeDetailleScreen() {
     const loadProgram = async () => {
       if (params.id) {
         try {
-          const [data, seancesData] = await Promise.all([
-            programmeSportifClientService.getProgrammeById(params.id as string),
-            seanceEntrainementClientService.getSeancesByProgramme(params.id as string)
-          ]);
-          setProgram(data);
-          setSeances(seancesData.length > 0 ? seancesData : MOCK_SEANCES);
+          let data: any = null;
+          try {
+            data = await programmeSportifClientService.getProgrammeById(params.id as string);
+          } catch (e) {
+            console.warn("Failed to fetch program:", e);
+          }
+          if (data) setProgram(data);
+
+          let seancesData: any[] = [];
+          try {
+            seancesData = await seanceEntrainementClientService.getSeancesByProgramme(params.id as string);
+          } catch (e) {
+            console.warn("Failed to fetch seances:", e);
+          }
           
-          // Check if saved
-          const savedStr = await AsyncStorage.getItem(`saved_program_${data.id}`);
-          if (savedStr === 'true') {
-            setIsSaved(true);
+          const finalSeances = (seancesData && seancesData.length > 0)
+            ? seancesData
+            : (data?.seances && data.seances.length > 0)
+            ? data.seances
+            : MOCK_SEANCES;
+          setSeances(finalSeances);
+          
+          if (data) {
+            const savedStr = await AsyncStorage.getItem(`saved_program_${data.id}`);
+            if (savedStr === 'true') {
+              setIsSaved(true);
+            }
           }
         } catch (error) {
           console.error("Failed to load program details:", error);
@@ -359,12 +379,12 @@ export default function ProgrammeDetailleScreen() {
           </Animated.Text>
 
           {/* Workouts in program Section */}
-          <Animated.Text entering={FadeInDown.delay(220).duration(300)} style={styles.sectionTitle}>Workouts in program</Animated.Text>
+          <Animated.Text entering={FadeInDown.delay(220).duration(300)} style={styles.sectionTitle}>Séances d'entraînement ({seances.length || 0})</Animated.Text>
           
           <View style={styles.timelineList}>
             {seances && seances.length > 0 ? seances.map((seance, index) => (
               <Animated.View 
-                key={seance.id} 
+                key={seance.id || String(index)} 
                 entering={FadeInDown.delay(250 + index * 50).duration(300)}
               >
                 <TouchableOpacity 
@@ -381,7 +401,7 @@ export default function ProgrammeDetailleScreen() {
                   {/* Workout Image / Node */}
                   <View style={styles.workoutImageContainer}>
                     <Image 
-                      source={{ uri: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=2070&auto=format&fit=crop' }} 
+                      source={{ uri: getCoverFromMuscle(seance.exercices?.[0]?.muscleCible) }} 
                       style={styles.workoutImage}
                       contentFit="cover"
                     />
@@ -396,6 +416,31 @@ export default function ProgrammeDetailleScreen() {
                   <View style={styles.workoutInfo}>
                     <Text style={styles.workoutTitle}>{seance.titre}</Text>
                     <Text style={styles.workoutSubtitle}>{seance.exercices?.length || 0} Exercices • {seance.dureeEstimeeMinutes || 45} min</Text>
+
+                    {seance.description ? (
+                      <Text style={[styles.workoutDesc, { color: colors.textSecondary, marginTop: 4, fontSize: 13 }]} numberOfLines={2}>
+                        {seance.description}
+                      </Text>
+                    ) : null}
+
+                    {/* Exercices list preview */}
+                    {seance.exercices && seance.exercices.length > 0 && (
+                      <View style={styles.exercicesPreviewList}>
+                        {seance.exercices.slice(0, 4).map((ex, idx) => (
+                          <View key={ex.id || idx} style={styles.exercicePreviewChip}>
+                            <MaterialCommunityIcons name="dumbbell" size={12} color={colors.primary} />
+                            <Text style={[styles.exercicePreviewText, { color: colors.text }]} numberOfLines={1}>
+                              {ex.nom || ex.exerciceName || 'Exercice'} {ex.sets ? `(${ex.sets}x${ex.repetitions || 10})` : ''}
+                            </Text>
+                          </View>
+                        ))}
+                        {seance.exercices.length > 4 && (
+                          <Text style={{ color: colors.primary, fontSize: 11, fontFamily: Fonts.medium, marginTop: 4 }}>
+                            +{seance.exercices.length - 4} autres exercices...
+                          </Text>
+                        )}
+                      </View>
+                    )}
                   </View>
                 </TouchableOpacity>
               </Animated.View>
@@ -779,6 +824,30 @@ function makeStyles(colors: ReturnType<typeof useTheme>['colors']) {
       color: colors.textMuted,
       fontFamily: Fonts.regular,
       fontSize: 14,
+    },
+    workoutDesc: {
+      fontFamily: Fonts.regular,
+      lineHeight: 18,
+    },
+    exercicesPreviewList: {
+      marginTop: 8,
+      gap: 5,
+    },
+    exercicePreviewChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      backgroundColor: colors.backgroundSecondary,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignSelf: 'flex-start',
+    },
+    exercicePreviewText: {
+      fontSize: 12,
+      fontFamily: Fonts.medium,
     },
     bottomBar: {
       backgroundColor: colors.background,

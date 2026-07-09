@@ -23,9 +23,9 @@ import { useTheme } from '@/context/theme';
 import { onboardingStore } from '@/store/onboardingStore';
 
 const LEVELS = [
-  { id: 'new', key: 'new', level: 1 },
-  { id: 'few_months', key: 'few_months', level: 2 },
-  { id: 'year', key: 'year', level: 3 },
+  { id: 'new', key: 'beginner', level: 1 },
+  { id: 'few_months', key: 'fewMonths', level: 2 },
+  { id: 'year', key: 'oneYear', level: 3 },
   { id: 'years', key: 'years', level: 4 },
   { id: 'competitor', key: 'competitor', level: 5 },
 ];

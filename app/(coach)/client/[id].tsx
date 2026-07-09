@@ -3,7 +3,7 @@ import { useTheme } from '@/context/theme';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dimensions,
   ScrollView,
@@ -11,20 +11,23 @@ import {
   Text,
   TouchableOpacity,
   View,
+  ActivityIndicator,
 } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { useTranslation } from 'react-i18next';
+import { inscriptionsCoachService } from '@/api-service/coach-service/inscriptions-service/inscriptionsCoachService';
+import { StatutInscription } from '@/models/inscriptions';
 
 const { width } = Dimensions.get('window');
 
 const mockClientsData: Record<string, any> = {
-  '1': { name: 'Alex Dubois', status: 'En progression', avatar: 'A', progress: 75, programName: 'Prise de Masse Pro', isShared: false, totalSessions: 16, completedSessions: 12 },
-  '2': { name: 'Sophie Martin', status: 'À relancer', avatar: 'S', progress: 40, programName: 'Summer Body', isShared: true, totalSessions: 10, completedSessions: 4 },
-  '3': { name: 'Lucas Bernard', status: 'Objectif atteint', avatar: 'L', progress: 100, programName: 'Sèche Extreme', isShared: false, totalSessions: 20, completedSessions: 20 },
-  '4': { name: 'Camille Leroy', status: 'En progression', avatar: 'C', progress: 60, programName: 'Full Body Débutant', isShared: true, totalSessions: 12, completedSessions: 7 },
-  '5': { name: 'Thomas Petit', status: 'À relancer', avatar: 'T', progress: 20, programName: 'Force 5x5', isShared: false, totalSessions: 15, completedSessions: 3 },
+  '1': { name: 'Alex Dubois', status: 'En progression', avatar: 'A', progress: 75, programName: 'Prise de Masse Pro', programId: '1', isShared: false, totalSessions: 16, completedSessions: 12 },
+  '2': { name: 'Sophie Martin', status: 'À relancer', avatar: 'S', progress: 40, programName: 'Summer Body', programId: '2', isShared: true, totalSessions: 10, completedSessions: 4 },
+  '3': { name: 'Lucas Bernard', status: 'Objectif atteint', avatar: 'L', progress: 100, programName: 'Sèche Extreme', programId: '3', isShared: false, totalSessions: 20, completedSessions: 20 },
+  '4': { name: 'Camille Leroy', status: 'En progression', avatar: 'C', progress: 60, programName: 'Full Body Débutant', programId: '4', isShared: true, totalSessions: 12, completedSessions: 7 },
+  '5': { name: 'Thomas Petit', status: 'À relancer', avatar: 'T', progress: 20, programName: 'Force 5x5', programId: '5', isShared: false, totalSessions: 15, completedSessions: 3 },
 };
 
 const MENU_ITEMS = [
@@ -42,8 +45,51 @@ export default function ClientDetailScreen() {
   const styles = makeStyles(colors);
   const [activeChartTab, setActiveChartTab] = useState('Completion');
   
-  const client = mockClientsData[id as string] || mockClientsData['1'];
-  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(client.name)}&background=333333&color=fff&size=150`;
+  const [client, setClient] = useState<any>(mockClientsData[id as string] || mockClientsData['1']);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadClientData = async () => {
+      try {
+        setLoading(true);
+        const list = await inscriptionsCoachService.getInscriptionsRecues();
+        const found = list.find(i => String(i.id) === String(id) || String(i.sportifId) === String(id));
+        if (found) {
+          const seances = found.seancesPlanifiees || [];
+          const totalSessions = seances.length || 12;
+          const completedSessions = seances.filter(s => s.estValidee).length;
+          const progress = totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0;
+          
+          setClient({
+            id: found.id,
+            sportifId: found.sportifId,
+            name: found.sportifNomComplet || 'Sportif Inconnu',
+            status: found.statut === StatutInscription.ACTIVE ? 'En progression' : found.statut === StatutInscription.TERMINEE ? 'Objectif atteint' : 'À relancer',
+            avatar: (found.sportifNomComplet || 'S').charAt(0).toUpperCase(),
+            progress: progress,
+            programName: found.programmeTitre || 'Programme Sportif',
+            programId: found.programmeId,
+            isShared: false,
+            totalSessions: totalSessions,
+            completedSessions: completedSessions,
+            raw: found
+          });
+        } else {
+          const fallback = mockClientsData[id as string] || mockClientsData['1'];
+          setClient(fallback);
+        }
+      } catch (err) {
+        console.error("Erreur chargement client detail:", err);
+        const fallback = mockClientsData[id as string] || mockClientsData['1'];
+        setClient(fallback);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadClientData();
+  }, [id]);
+
+  const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(client.name || 'S')}&background=00FF8820&color=00FF88&size=150`;
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -58,8 +104,8 @@ export default function ClientDetailScreen() {
       case 'Completion':
         return {
           labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5'],
-          data: [10, 25, 40, 55, 75],
-          title: '75%',
+          data: [10, 25, 40, 55, client.progress || 75],
+          title: `${client.progress || 75}%`,
           subtitle: 'Taux de complétion',
         };
       case 'Volume':
@@ -72,14 +118,14 @@ export default function ClientDetailScreen() {
       case 'Workouts':
         return {
           labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5'],
-          data: [2, 3, 2, 4, 3],
-          title: '14 Séances',
+          data: [2, 3, 2, 4, Math.max(1, Math.round((client.completedSessions || 12) / 4))],
+          title: `${client.completedSessions || 14} Séances`,
           subtitle: 'Total du mois',
         };
       default:
         return { labels: [], data: [], title: '', subtitle: '' };
     }
-  }, [activeChartTab]);
+  }, [activeChartTab, client]);
 
   const chartHtml = `
     <!DOCTYPE html>
@@ -161,6 +207,7 @@ export default function ClientDetailScreen() {
           <TouchableOpacity style={styles.backIcon} onPress={handleBack}>
             <Ionicons name="chevron-back" size={28} color={colors.text} />
           </TouchableOpacity>
+          {loading && <ActivityIndicator size="small" color={colors.primary} style={{ marginLeft: 10 }} />}
         </Animated.View>
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -194,10 +241,16 @@ export default function ClientDetailScreen() {
 
             {/* Action Buttons */}
             <View style={styles.actionsRow}>
-              <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.primary }]} onPress={() => console.log('Message')}>
-                <Text style={[styles.actionButtonText, { color: colors.background }]}>Message</Text>
+              <TouchableOpacity 
+                style={[styles.actionButton, { backgroundColor: colors.primary }]} 
+                onPress={() => router.push({ pathname: '/(coach)/chat/[id]', params: { id: client.sportifId || id, clientName: client.name } } as any)}
+              >
+                <Text style={[styles.actionButtonText, { color: '#0D1317' }]}>Message</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.actionButton, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]} onPress={() => router.push('/(coach)/agenda/')}>
+              <TouchableOpacity 
+                style={[styles.actionButton, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]} 
+                onPress={() => router.push({ pathname: '/(coach)/agenda/', params: { sportifId: client.sportifId, inscriptionId: client.id } } as any)}
+              >
                 <Text style={[styles.actionButtonText, { color: colors.text }]}>Planifier</Text>
               </TouchableOpacity>
             </View>
@@ -265,11 +318,19 @@ export default function ClientDetailScreen() {
             {MENU_ITEMS.map((item, index) => (
               <TouchableOpacity
                 key={item.id}
-                onPress={() => router.push({ pathname: item.route as any, params: { clientId: id } })}
+                onPress={() => {
+                  if (item.id === 'program') {
+                    router.push({ pathname: '/(coach)/programme/program-detail', params: { id: String(client.programId || '1') } } as any);
+                  } else if (item.id === 'history') {
+                    router.push({ pathname: '/(coach)/client/history', params: { clientId: client.id } } as any);
+                  } else {
+                    router.push({ pathname: item.route as any, params: { clientId: client.id } } as any);
+                  }
+                }}
                 style={[styles.listItem, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
               >
                 <View style={styles.listIconContainer}>
-                  <Ionicons name={item.icon} size={24} color={colors.text} />
+                  <Ionicons name={item.icon as any} size={24} color={colors.text} />
                 </View>
                 <View style={styles.listTextContainer}>
                   <Text style={[styles.listTitle, { color: colors.text }]}>{index === 0 ? client.programName : item.title}</Text>
@@ -302,7 +363,7 @@ function makeStyles(colors: ReturnType<typeof useTheme>['colors']) {
     circle2: { position: 'absolute', width: 250, height: 250, borderRadius: 125, bottom: 200, right: -100, backgroundColor: '#00ff8808' },
     safeArea: { flex: 1, zIndex: 1 },
 
-    topBar: { alignItems: 'flex-start', paddingHorizontal: 20, paddingTop: 10 },
+    topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 10 },
     backIcon: { padding: 5, marginLeft: -5 },
     scrollContent: { paddingBottom: 40 },
 

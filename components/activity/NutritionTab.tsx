@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   
   ringContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   chartWrapper: { width: 180, alignItems: 'center', justifyContent: 'center' },
-  centerValue: { fontSize: 28, fontFamily: Fonts.black },
+  centerValue: { fontSize: 28, fontFamily: Fonts.bold },
   centerLabel: { fontSize: 14, fontFamily: Fonts.medium },
   
   macrosList: { flex: 1, paddingLeft: 10, gap: 16 },
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   halfCard: { flex: 1, borderRadius: 20, borderWidth: 1, padding: 16 },
   halfCardHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
   halfCardTitle: { fontSize: 15, fontFamily: Fonts.bold },
-  fastingTime: { fontSize: 24, fontFamily: Fonts.black, marginBottom: 4 },
+  fastingTime: { fontSize: 24, fontFamily: Fonts.bold, marginBottom: 4 },
   timeUnit: { fontSize: 14, fontFamily: Fonts.semiBold },
   fastingStatus: { fontSize: 12, fontFamily: Fonts.bold },
   

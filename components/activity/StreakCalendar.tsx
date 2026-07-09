@@ -80,8 +80,8 @@ const StreakCalendar: React.FC<StreakCalendarProps> = ({
               return <View key={`empty-${index}`} style={styles.dayCell} />;
             }
 
-            let cellStyle = [styles.dayCell, { borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }];
-            let textStyle = [styles.dayText, { color: isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.4)' }];
+            let cellStyle: any[] = [styles.dayCell, { borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)' }];
+            let textStyle: any[] = [styles.dayText, { color: isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.4)' }];
 
             if (item.isWorkout) {
               cellStyle.push({ backgroundColor: primaryColor, borderWidth: 0 });

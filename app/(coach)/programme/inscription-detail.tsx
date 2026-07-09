@@ -6,6 +6,7 @@ import { Fonts } from '@/constants/theme';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { inscriptionsCoachService } from '@/api-service/coach-service/inscriptions-service/inscriptionsCoachService';
+import { seanceEntrainementCoachService } from '@/api-service/coach-service/seanceEntrainementCoachService';
 import { InscriptionCoachResponse, StatutInscription, SeancePlanifieeDto } from '@/models/inscriptions';
 
 export default function CoachInscriptionDetailScreen() {
@@ -68,6 +69,24 @@ export default function CoachInscriptionDetailScreen() {
       router.back();
     } catch (err: any) {
       Alert.alert('Erreur', err.serverMessage || 'Impossible d\'accepter.');
+    }
+  };
+
+  const handleAccepterSansNegociation = async () => {
+    if (!inscriptionId) return;
+    try {
+      setLoading(true);
+      await inscriptionsCoachService.accepterSansNegociation(inscriptionId, "Programme et séances acceptés directement par le coach sans négociation.");
+      try {
+        await seanceEntrainementCoachService.genererPlanningComplet(inscriptionId);
+      } catch (e) {
+        console.log("Planning info ou déjà généré:", e);
+      }
+      Alert.alert('Succès', 'Le programme, les séances et les dates ont été acceptés et générés directement avec succès !');
+      router.back();
+    } catch (err: any) {
+      setLoading(false);
+      Alert.alert('Erreur', err.serverMessage || err.message || 'Impossible d\'accepter sans négociation.');
     }
   };
 
@@ -154,6 +173,16 @@ export default function CoachInscriptionDetailScreen() {
               {inscription.statut.replace('_', ' ')}
             </Text>
           </View>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Acceptation Directe (Sans Négociation)</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 12 }}>
+            Valider automatiquement le programme et toutes ses séances pour ce sportif sans passer par la phase de négociation de dates.
+          </Text>
+          <TouchableOpacity style={[styles.actionBtn, { backgroundColor: '#00FF88' }]} onPress={handleAccepterSansNegociation}>
+            <Text style={[styles.actionBtnText, { color: '#000' }]}>Accepter sans négociation</Text>
+          </TouchableOpacity>
         </View>
 
         {inscription.seancesPlanifiees && inscription.seancesPlanifiees.length > 0 && (

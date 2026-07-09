@@ -22,9 +22,9 @@ import { useTheme } from '@/context/theme';
 import { onboardingStore } from '@/store/onboardingStore';
 
 const OPTIONS = [
-  { id: 'year', key: 'year' },
-  { id: '3months', key: '3months' },
-  { id: 'month', key: 'month' },
+  { id: 'year', key: 'oneYear' },
+  { id: '3months', key: 'threeMonths' },
+  { id: 'month', key: 'oneMonth' },
 ];
 
 const AnimatedTouchable = ({ onPress, style, children, delay = 0, disabled = false }: any) => (

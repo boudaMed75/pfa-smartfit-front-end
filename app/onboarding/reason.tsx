@@ -23,12 +23,12 @@ import { useTheme } from '@/context/theme';
 import { onboardingStore } from '@/store/onboardingStore';
 
 const REASONS = [
-  'track_progress',
-  'stay_motivated',
-  'clear_structure',
-  'reach_goals',
-  'recovery_patterns',
-  'other',
+  { id: 'track_progress', key: 'progress' },
+  { id: 'stay_motivated', key: 'motivation' },
+  { id: 'clear_structure', key: 'structure' },
+  { id: 'reach_goals', key: 'goals' },
+  { id: 'recovery_patterns', key: 'recovery' },
+  { id: 'other', key: 'other' },
 ];
 
 const AnimatedTouchable = ({
@@ -102,11 +102,11 @@ export default function ReasonStepScreen() {
         </Animated.Text>
 
         <View style={styles.optionsContainer}>
-          {REASONS.map((reason, index) => {
-            const isSelected = selectedReasons.includes(reason);
+          {REASONS.map((item, index) => {
+            const isSelected = selectedReasons.includes(item.id);
             return (
               <Animated.View
-                key={reason}
+                key={item.id}
                 entering={FadeInDown.delay(600 + index * 80).springify()}
               >
                 <TouchableOpacity
@@ -115,9 +115,9 @@ export default function ReasonStepScreen() {
                     isSelected && styles.selectedOptionCard,
                   ]}
                   activeOpacity={0.7}
-                  onPress={() => toggleReason(reason)}
+                  onPress={() => toggleReason(item.id)}
                 >
-                  <Text style={styles.optionText}>{t(`onboarding.reason.${reason}`)}</Text>
+                  <Text style={styles.optionText}>{t(`onboarding.reason.${item.key}`)}</Text>
                   <View
                     style={[
                       styles.radioCircle,

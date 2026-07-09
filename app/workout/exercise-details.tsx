@@ -271,7 +271,7 @@ export default function ExerciseDetailsScreen() {
                   <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 10 }}>
                     <View style={{ alignItems: 'center', marginHorizontal: 10 }}>
                       <Body
-                        data={mappedData}
+                        data={mappedData as any}
                         gender="male"
                         side="front"
                         scale={1.2}
@@ -280,7 +280,7 @@ export default function ExerciseDetailsScreen() {
                     </View>
                     <View style={{ alignItems: 'center', marginHorizontal: 10 }}>
                       <Body
-                        data={mappedData}
+                        data={mappedData as any}
                         gender="male"
                         side="back"
                         scale={1.2}

@@ -21,10 +21,10 @@ const { width } = Dimensions.get('window');
 const GOALS = [
   { id: 'muscle', key: 'muscle', icon: 'barbell-outline', bgColor: '#FADBD8', iconColor: '#000000' },
   { id: 'strength', key: 'strength', icon: 'fitness-outline', bgColor: '#D1F2EB', iconColor: '#000000' },
-  { id: 'weight', key: 'weight', icon: 'nutrition-outline', bgColor: '#D4EFDF', iconColor: '#000000' },
-  { id: 'fundamentals', key: 'fundamentals', icon: 'accessibility-outline', bgColor: '#FDEBD0', iconColor: '#000000' },
-  { id: 'conditioning', key: 'conditioning', icon: 'walk-outline', bgColor: '#E8DAEF', iconColor: '#000000' },
-  { id: 'sport', key: 'sport', icon: 'football-outline', bgColor: '#FCF3CF', iconColor: '#000000' },
+  { id: 'weight', key: 'loseWeight', icon: 'nutrition-outline', bgColor: '#D4EFDF', iconColor: '#000000' },
+  { id: 'fundamentals', key: 'health', icon: 'accessibility-outline', bgColor: '#FDEBD0', iconColor: '#000000' },
+  { id: 'conditioning', key: 'fitness', icon: 'walk-outline', bgColor: '#E8DAEF', iconColor: '#000000' },
+  { id: 'sport', key: 'performance', icon: 'football-outline', bgColor: '#FCF3CF', iconColor: '#000000' },
 ];
 
 const GoalCard = ({

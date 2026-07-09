@@ -1,9 +1,10 @@
 import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/context/theme';
+import { useAuth } from '@/context/auth';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation, useRouter, useFocusEffect } from 'expo-router';
 import { DrawerActions } from '@react-navigation/native';
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   FlatList,
   ScrollView,
@@ -18,6 +19,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConversationRow, SectionDivider, ConversationItem } from '@/components/messages/MessageComponents';
 import { messagingApiService } from '@/api-service/messaging/messagingApiService';
+import { messagingSocketService } from '@/api-service/messaging/messagingSocketService';
+import { SimulatedCallModal } from '@/components/messages/SimulatedCallModal';
+import { CallSignalDto } from '@/api-service/messaging/messaging.types';
 import { useTranslation } from 'react-i18next';
 
 const FILTERS = [
@@ -47,6 +51,7 @@ function formatMessageTime(value?: string): string {
 
 export default function CoachFeedbackScreen() {
   const { colors }   = useTheme();
+  const { user }     = useAuth();
   const navigation   = useNavigation();
   const insets       = useSafeAreaInsets();
   const router       = useRouter();
@@ -58,6 +63,18 @@ export default function CoachFeedbackScreen() {
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [incomingCall, setIncomingCall] = useState<CallSignalDto | null>(null);
+
+  useEffect(() => {
+    const removeCallListener = messagingSocketService.addCallListener((signal) => {
+      if (signal.type === 'INITIATE') {
+        setIncomingCall(signal);
+      } else if (signal.type === 'END' || signal.type === 'REJECT') {
+        setIncomingCall(null);
+      }
+    });
+    return () => removeCallListener();
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -88,7 +105,21 @@ export default function CoachFeedbackScreen() {
       };
 
       void loadConversations();
-    }, [])
+
+      if (user?.id) {
+        const handleMsg = () => {
+          void loadConversations();
+        };
+        void messagingSocketService.connect({
+          currentUserId: user.id,
+          onMessageReceived: handleMsg,
+          subscribeDestination: '/user/queue/messages',
+        });
+        return () => {
+          messagingSocketService.disconnect(handleMsg);
+        };
+      }
+    }, [user?.id, t])
   );
 
   const totalUnread = conversations.reduce((s, c) => s + c.unread, 0);
@@ -260,6 +291,19 @@ export default function CoachFeedbackScreen() {
       >
         <MaterialCommunityIcons name="pencil-plus" size={26} color="#0B1014" />
       </TouchableOpacity>
+
+      {incomingCall && (
+        <SimulatedCallModal
+          visible={!!incomingCall}
+          onClose={() => setIncomingCall(null)}
+          coachName={incomingCall.callerName || 'Appel entrant'}
+          coachAvatar={incomingCall.callerAvatar || 'https://ui-avatars.com/api/?name=User'}
+          callType={incomingCall.callType || 'audio'}
+          channelName={incomingCall.channelName}
+          recipientId={incomingCall.callerId}
+          isIncoming={true}
+        />
+      )}
     </View>
   );
 }
